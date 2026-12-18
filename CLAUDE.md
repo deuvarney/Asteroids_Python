@@ -30,7 +30,7 @@ Run `uv run ruff check .` and `uv run ruff format .` before committing. Run the 
 | `src/asteroids/constants.py` | Tuning values and type aliases |
 | `src/asteroids/utils.py` | Vector, distance and rotation helpers |
 | `src/assets/` | Images and sounds |
-| `tools/` | Scripts that generate art |
+| `tools/` | Scripts that generate art. To add a ship, add it to `generate_ships.py` and `SHIP_NAMES` |
 | `web/` | Page template and favicon for the web build. The template is pygbag 0.9.3's default, restyled: compare again when upgrading pygbag |
 | `tests/` | Unit and end-to-end tests; `tests/web/` is the browser test |
 
@@ -51,6 +51,7 @@ Run `uv run ruff check .` and `uv run ruff format .` before committing. Run the 
 
 ## Conventions
 
+- The game's name is `GAME_TITLE` in constants, and `--title` in the web build commands.
 - Put tuning values in `src/asteroids/constants.py`.
 - Keep game rules separate from rendering where practical, which would ease a later port (issue #7).
 

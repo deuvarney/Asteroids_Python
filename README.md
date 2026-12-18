@@ -4,7 +4,7 @@ A Python implementation of the classic Asteroids game, built with pygame.
 [Play it in your browser](https://deuvarney.github.io/Asteroids_Python)
 
 ## Features
-* A ship that rotates, thrusts and drifts
+* A ship that rotates, thrusts and drifts, in [six designs](docs/ships.png)
 * Missiles
 * Randomly spawned asteroids that move and spin at varying speeds
 * Collision detection, lives and score
@@ -16,6 +16,7 @@ Planned work is tracked in the [issues](https://github.com/deuvarney/Asteroids_P
 ## Controls
 | Action | Input |
 |---|---|
+| Choose a ship (title screen) | Left / Right arrow |
 | Start game | Click the splash screen |
 | Rotate | Left / Right arrow |
 | Thrust | Up arrow |
@@ -52,6 +53,7 @@ uv run python -m pygbag --title Asteroids --template web/index.tmpl --icon web/f
 The output is in `src/build/web`. To publish it to GitHub Pages, run the `pygbag_build` workflow from the Actions tab.
 
 ## Credits
-* Ship art is original to this project, drawn by [tools/generate_ship.py](tools/generate_ship.py)
+* Ship designs other than `classic` are original to this project, drawn by [tools/generate_ships.py](tools/generate_ships.py)
+* Title font: Audiowide, under the [SIL Open Font License](src/assets/fonts/Audiowide-OFL.txt)
 * Other art by Kim Lathrop, free to reuse in non-commercial projects with credit
 * Sounds from sounddogs.com, not to be redistributed (replacement is planned in [#6](https://github.com/deuvarney/Asteroids_Python/issues/6))

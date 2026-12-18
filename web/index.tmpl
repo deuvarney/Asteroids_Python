@@ -211,6 +211,7 @@ function show_infobox() {
             left: 0;
             right: 0;
             margin: 0;
+            text-transform: uppercase;
             z-index: 999999;
             text-align: center;
             pointer-events: none;
@@ -366,7 +367,7 @@ height="{{cookiecutter.height}}px"
     oncontextmenu="event.preventDefault()" tabindex=1 hidden>
     </canvas>
 
-    <h1 id="game-title">ASTEROIDS</h1>
+    <h1 id="game-title">{{cookiecutter.title}}</h1>
     <div id="infobox">Loading...</div>
 
     <div id=html></div>

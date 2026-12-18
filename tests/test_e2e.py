@@ -110,6 +110,20 @@ def test_game_over_and_restart(running):
     play(running, script)
 
 
+def test_choose_a_ship_then_play(running):
+    async def script(player):
+        first = running.ship_name
+        await player.press(pygame.K_RIGHT)
+        await player.release(pygame.K_RIGHT)
+        assert running.ship_name != first
+
+        await player.click()
+        assert running.state is State.PLAYING
+        assert running.my_ship.angle == 0
+
+    play(running, script)
+
+
 def test_pause_and_resume(running):
     async def script(player):
         await player.click()

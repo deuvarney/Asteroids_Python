@@ -1,4 +1,5 @@
 import asyncio
+import math
 import random
 from enum import Enum, auto
 
@@ -15,13 +16,17 @@ from asteroids.constants import (
     ASTEROID_VELOCITY_MULTIPLIER,
     DEBRIS_SCROLL_SPEED,
     FPS,
+    GAME_TITLE,
     HEIGHT,
     INITIAL_LIVES,
     INITIAL_SCORE,
     MAX_STEPS_PER_FRAME,
     ROCK_SPAWN_INTERVAL_FRAMES,
+    SHIP_NAMES,
     SOUNDTRACK_FADE_IN_TIME,
     SOUNDTRACK_FADE_OUT_TIME,
+    SPLASH_SIZE,
+    START_PROMPT,
     STEP_JITTER_MS,
     STEP_MS,
     WIDTH,
@@ -34,6 +39,8 @@ from asteroids.utils import wrapped_dist
 PAUSE_KEYS = (pygame.K_p, pygame.K_ESCAPE)
 WHITE = (255, 255, 255)
 HIGHLIGHT = (255, 215, 80)
+CYAN = (0, 224, 255)
+TITLE_COLOR = (236, 250, 255)
 
 
 class State(Enum):
@@ -50,10 +57,15 @@ class AsteroidsGame:
         self.assets = load_assets()
         self.clock = pygame.time.Clock()
         self.font = pygame.font.SysFont("arial", 22)
-        self.large_font = pygame.font.SysFont("arial", 56)
+        self.large_font = pygame.font.Font(self.assets.title_font_path, 46)
+        self.label_font = pygame.font.Font(self.assets.title_font_path, 22)
         self.small_font = pygame.font.SysFont("arial", 18)
         self.shade = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
         self.shade.fill((0, 0, 0, 150))
+        self.splash_rect = pygame.Rect((0, 0), SPLASH_SIZE)
+        self.splash_rect.center = (WIDTH // 2, HEIGHT // 2)
+        self.splash_panel = self.make_splash_panel()
+        self.ship_name = SHIP_NAMES[0]
 
         # Game state variables
         self.state = State.TITLE
@@ -74,17 +86,27 @@ class AsteroidsGame:
         self.score = INITIAL_SCORE
         self.lives = INITIAL_LIVES
         self.frames_since_spawn = 0
-        self.my_ship = Ship(
-            [int(WIDTH * 0.5), int(HEIGHT * 0.5)],
-            [0.0, 0.0],
-            0,
-            self.assets.ship_image_inactive,
-            self.assets.ship_image_active,
-            self.assets.ship_info,
-        )
+        self.my_ship = self.make_ship()
         self.rock_group: set[Sprite] = set()
         self.missile_group: set[Sprite] = set()
         self.explosion_group: set[Sprite] = set()
+
+    def make_ship(self) -> Ship:
+        images = self.assets.ship_skins[self.ship_name]
+        return Ship(
+            [int(WIDTH * 0.5), int(HEIGHT * 0.5)],
+            [0.0, 0.0],
+            0,
+            images.idle,
+            images.thrust,
+            self.assets.ship_info,
+        )
+
+    def choose_ship(self, step: int):
+        """Move forwards or backwards through the ship designs."""
+        index = SHIP_NAMES.index(self.ship_name)
+        self.ship_name = SHIP_NAMES[(index + step) % len(SHIP_NAMES)]
+        self.my_ship = self.make_ship()
 
     def start_game(self):
         self.reset()
@@ -134,6 +156,9 @@ class AsteroidsGame:
         if event.key == pygame.K_RETURN and self.state is State.GAME_OVER:
             self.state = State.TITLE
 
+        if self.state is State.TITLE and event.key in (pygame.K_LEFT, pygame.K_RIGHT):
+            self.choose_ship(1 if event.key == pygame.K_RIGHT else -1)
+
         # Turning and thrust are read from the held keys on each step.
         self.held_keys.add(event.key)
         if event.key == pygame.K_SPACE and self.state is State.PLAYING:
@@ -167,11 +192,7 @@ class AsteroidsGame:
         elif self.state is State.GAME_OVER:
             self.state = State.TITLE
         elif self.state is State.TITLE:
-            center = [WIDTH / 2, HEIGHT / 2]
-            size = self.assets.splash_info.get_size()
-            inwidth = (center[0] - size[0] / 2) < pos[0] < (center[0] + size[0] / 2)
-            inheight = (center[1] - size[1] / 2) < pos[1] < (center[1] + size[1] / 2)
-            if inwidth and inheight:
+            if self.splash_rect.collidepoint(pos):
                 self.start_game()
 
     def advance(self, elapsed_ms: float):
@@ -228,7 +249,7 @@ class AsteroidsGame:
         self.screen.blit(self.font.render(str(self.lives), True, WHITE), (50, 80))
         self.screen.blit(self.font.render(str(self.score), True, WHITE), (680, 80))
 
-        if self.state is not State.GAME_OVER:
+        if self.state in (State.PLAYING, State.PAUSED):
             self.blit_wrapped(*self.my_ship.draw())
 
         self.draw_sprite_group(self.rock_group)
@@ -236,18 +257,53 @@ class AsteroidsGame:
         self.draw_sprite_group(self.explosion_group)
 
         if self.state is State.TITLE:
-            self.screen.blit(
-                self.assets.splash_image,
-                (
-                    (WIDTH - self.assets.splash_info.get_size()[0]) * 0.5,
-                    (HEIGHT - self.assets.splash_info.get_size()[1]) * 0.5,
-                ),
-            )
+            self.draw_splash()
             self.draw_scores(468)
         elif self.state is State.PAUSED:
             self.draw_message("PAUSED", "Press P to resume")
         elif self.state is State.GAME_OVER:
             self.draw_game_over()
+
+    def make_splash_panel(self) -> Surface:
+        """The parts of the title screen that don't change."""
+        panel = Surface(SPLASH_SIZE, pygame.SRCALPHA)
+        area = panel.get_rect()
+        pygame.draw.rect(panel, (8, 12, 30, 200), area, border_radius=20)
+        pygame.draw.rect(panel, (*CYAN, 150), area, width=2, border_radius=20)
+
+        size = 56
+        font = pygame.font.Font(self.assets.title_font_path, size)
+        while font.size(GAME_TITLE)[0] > area.width - 40 and size > 12:
+            size -= 2
+            font = pygame.font.Font(self.assets.title_font_path, size)
+        title = font.render(GAME_TITLE, True, TITLE_COLOR)
+        # A soft glow: the title in color, blurred by shrinking and enlarging it.
+        glow = font.render(GAME_TITLE, True, CYAN)
+        padded = Surface((glow.get_width() + 40, glow.get_height() + 40), pygame.SRCALPHA)
+        padded.blit(glow, (20, 20))
+        small = (padded.get_width() // 7, padded.get_height() // 7)
+        glow = pygame.transform.smoothscale(
+            pygame.transform.smoothscale(padded, small), padded.get_size()
+        )
+        center = (area.centerx, 48)
+        panel.blit(glow, glow.get_rect(center=center))
+        panel.blit(title, title.get_rect(center=center))
+
+        hint = "Left / Right: ship    Space: fire    P: pause"
+        text = self.small_font.render(hint, True, (150, 175, 210))
+        panel.blit(text, text.get_rect(center=(area.centerx, area.height - 22)))
+        return panel
+
+    def draw_splash(self):
+        self.screen.blit(self.splash_panel, self.splash_rect)
+        middle = HEIGHT // 2
+        ship = self.assets.ship_skins[self.ship_name].thrust
+        self.screen.blit(ship, ship.get_rect(center=(WIDTH // 2, middle)))
+        self.draw_centered(self.label_font, f"<   {self.ship_name.upper()}   >", middle + 60, CYAN)
+        # The prompt breathes slowly to draw the eye.
+        prompt = self.label_font.render(START_PROMPT, True, TITLE_COLOR)
+        prompt.set_alpha(175 + int(80 * math.sin(self.time / 20)))
+        self.screen.blit(prompt, prompt.get_rect(center=(WIDTH // 2, middle + 100)))
 
     def draw_game_over(self):
         if self.new_entry:

@@ -1,23 +1,27 @@
 from dataclasses import dataclass
 from pathlib import Path
+from typing import NamedTuple
 
 import pygame
 
-from asteroids.constants import HEIGHT, WIDTH
+from asteroids.constants import HEIGHT, SHIP_NAMES, WIDTH
 from asteroids.image_info import ImageInfo
 
 ASSET_DIR = Path(__file__).resolve().parent.parent / "assets"
+
+
+class ShipImages(NamedTuple):
+    idle: pygame.Surface
+    thrust: pygame.Surface
 
 
 @dataclass
 class Assets:
     debris_image: pygame.Surface
     nebula_image: pygame.Surface
-    splash_info: ImageInfo
-    splash_image: pygame.Surface
     ship_info: ImageInfo
-    ship_image_inactive: pygame.Surface
-    ship_image_active: pygame.Surface
+    ship_skins: dict[str, ShipImages]
+    title_font_path: str
     missile_info: ImageInfo
     missile_image: pygame.Surface
     asteroid_info: ImageInfo
@@ -38,10 +42,17 @@ def _sound(name: str) -> pygame.mixer.Sound:
     return pygame.mixer.Sound(ASSET_DIR / "sound" / name)
 
 
+def _ship(name: str, info: ImageInfo) -> ShipImages:
+    sheet = _image(f"ships/{name}.png")
+    width, height = info.get_size()
+    return ShipImages(*(sheet.subsurface((x, 0, width, height)) for x in (0, width)))
+
+
 def load_assets() -> Assets:
     """Load images and sounds. The display mode must already be set."""
-    # art assets created by Kim Lathrop, may be freely re-used in non-commercial projects, please credit Kim
-    # (except ship.png, which is original to this project: tools/generate_ship.py)
+    # art assets created by Kim Lathrop, may be freely re-used in non-commercial projects, please
+    # credit Kim. That includes ships/classic.png. The other ships are original to this project,
+    # drawn by tools/generate_ships.py.
 
     # debris images - debris1_brown.png, debris2_brown.png, debris3_brown.png, debris4_brown.png
     #                 debris1_blue.png, debris2_blue.png, debris3_blue.png, debris4_blue.png, debris_blend.png
@@ -51,15 +62,9 @@ def load_assets() -> Assets:
     # nebula images - nebula_brown.png, nebula_blue.f2013.png
     nebula_image = _image("nebula_blue.f2013.png")
 
-    # splash image
-    splash_info = ImageInfo([200, 150], [400, 300])
-    splash_image = _image("splash.png")
-
-    # ship image
+    # ship images: idle and thrusting frames side by side
     ship_info = ImageInfo([45, 45], [90, 90], 35)
-    ship_image = _image("ship.png")
-    ship_image_inactive = ship_image.subsurface((0, 0, *ship_info.get_size()))
-    ship_image_active = ship_image.subsurface((ship_info.get_size()[0], 0, *ship_info.get_size()))
+    ship_skins = {name: _ship(name, ship_info) for name in SHIP_NAMES}
 
     # missile image - shot1.png, shot2.png, shot3.png
     missile_info = ImageInfo([5, 5], [10, 10], 3, 75)
@@ -85,11 +90,9 @@ def load_assets() -> Assets:
     return Assets(
         debris_image=debris_image,
         nebula_image=nebula_image,
-        splash_info=splash_info,
-        splash_image=splash_image,
         ship_info=ship_info,
-        ship_image_inactive=ship_image_inactive,
-        ship_image_active=ship_image_active,
+        ship_skins=ship_skins,
+        title_font_path=str(ASSET_DIR / "fonts" / "Audiowide-Regular.ttf"),
         missile_info=missile_info,
         missile_image=missile_image,
         asteroid_info=asteroid_info,

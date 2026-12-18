@@ -71,7 +71,7 @@ def test_web_build_starts_and_keeps_running(site, tmp_path):
         assert title.count() == 1, "the custom page template wasn't used"
 
         def splash_showing():
-            return near_white_pixels(page, shot, range(220, 580), range(245, 350)) > 500
+            return near_white_pixels(page, shot, range(220, 580), range(175, 225)) > 250
 
         def click_corner():
             page.mouse.click(10, 10, delay=200)
@@ -80,13 +80,14 @@ def test_web_build_starts_and_keeps_running(site, tmp_path):
             page.mouse.click(WIDTH // 2, HEIGHT // 2, delay=200)
 
         # A click unlocks audio. It must miss the splash, or it could start the game unseen.
-        assert wait_until(page, splash_showing, 45, click_corner), "the game never loaded"
+        # The page's own loading title must go first: it sits where the splash title does.
+        assert wait_until(page, title.is_hidden, 45, click_corner), "the game never loaded"
+        assert wait_until(page, splash_showing, 5), "the splash screen never appeared"
         # The saved score is listed under the splash screen.
         assert near_white_pixels(page, shot, range(250, 550), range(465, 530)) > 100
         assert wait_until(page, lambda: not splash_showing(), 15, click_splash), (
             "clicking the splash screen did not start the game"
         )
-        assert title.is_hidden(), "the loading title should be gone once the game runs"
 
         for key in ("ArrowLeft", "ArrowUp", "Space"):
             page.keyboard.press(key, delay=200)

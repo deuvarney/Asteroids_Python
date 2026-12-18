@@ -9,6 +9,7 @@ from asteroids.constants import (
     INITIAL_LIVES,
     MAX_STEPS_PER_FRAME,
     ROCK_SPAWN_INTERVAL_FRAMES,
+    SHIP_NAMES,
     WIDTH,
 )
 from asteroids.entities.sprite import Sprite
@@ -191,3 +192,32 @@ def test_every_state_can_be_drawn(game):
     for state in State:
         game.state = state
         game.draw()
+
+
+def test_arrows_choose_the_ship_on_the_title_screen(game):
+    assert game.ship_name == SHIP_NAMES[0]
+    game.handle_keydown(key(pygame.KEYDOWN, pygame.K_RIGHT))
+    assert game.ship_name == SHIP_NAMES[1]
+    for _ in range(2):
+        game.handle_keydown(key(pygame.KEYDOWN, pygame.K_LEFT))
+    assert game.ship_name == SHIP_NAMES[-1]
+
+
+def test_the_chosen_ship_is_flown_and_kept(game):
+    game.choose_ship(2)
+    start(game)
+    images = game.assets.ship_skins[SHIP_NAMES[2]]
+    assert game.my_ship.original_image.get_at((45, 45)) == images.idle.get_at((45, 45))
+
+    game.handle_keydown(key(pygame.KEYDOWN, pygame.K_RIGHT))
+    assert game.ship_name == SHIP_NAMES[2], "arrows only steer during play"
+    game.end_game()
+    assert game.ship_name == SHIP_NAMES[2]
+
+
+@pytest.mark.parametrize("name", SHIP_NAMES)
+def test_every_ship_has_two_frames(game, name):
+    images = game.assets.ship_skins[name]
+    for image in images:
+        assert image.get_size() == (90, 90)
+        assert image.get_bounding_rect().width > 20

@@ -14,6 +14,14 @@ STEP_JITTER_MS = 2
 # Limits how far the game catches up after a stall.
 MAX_STEPS_PER_FRAME = 5
 
+# Title screen. Change these to rename the game.
+GAME_TITLE = "ASTEROIDS"
+START_PROMPT = "CLICK TO START"
+SPLASH_SIZE = (400, 300)
+
+# Ship designs in src/assets/images/ships. The first is the default.
+SHIP_NAMES = ("arrow", "scout", "interceptor", "vanguard", "crescent", "classic")
+
 # Game state constants
 INITIAL_LIVES = 3
 INITIAL_SCORE = 0
