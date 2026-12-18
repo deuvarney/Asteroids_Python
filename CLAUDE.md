@@ -57,6 +57,7 @@ Run `uv run ruff check .` and `uv run ruff format .` before committing. Run the 
 ## Workflow
 
 - The default branch is `dev1`.
+- The level design and order of work are in `docs/ROADMAP.md`.
 - Work is tracked in GitHub issues, labelled by type (`bug`, `enhancement`) and `area: *`.
 - Deployment to GitHub Pages is the manually triggered `.github/workflows/pygbag.yml`, which publishes to `gh-pages`.
 - The repository is public. Only add assets whose license allows redistribution (issue #6).
