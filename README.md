@@ -5,9 +5,9 @@ A Python implementation of the classic Asteroids game, built with pygame.
 
 ## Features
 * A ship that rotates, thrusts and drifts, in [six designs](docs/ships.png)
-* Missiles
-* Randomly spawned asteroids that move and spin at varying speeds
-* Collision detection, lives and score
+* Levels with more and faster asteroids as you go
+* Asteroids that break into smaller, quicker pieces
+* A brief moment of safety after you're hit
 * A high score table, saved on your computer or in your browser
 * Music and sound effects
 
@@ -24,6 +24,16 @@ Planned work is tracked in the [issues](https://github.com/deuvarney/Asteroids_P
 | Pause / resume | P or Esc |
 | Enter initials for a high score | Letters or numbers, then Enter |
 | Leave the game over screen | Click or Enter |
+
+## How to play
+Destroy every asteroid to clear a level. Large ones break into two medium ones, and those into two small ones.
+
+| Destroying | Points |
+|---|---|
+| Large asteroid | 10 |
+| Medium asteroid | 20 |
+| Small asteroid | 40 |
+| Clearing a level | 100 x level number |
 
 ## Running locally
 You need [uv](https://docs.astral.sh/uv/getting-started/installation/). It installs the right Python version and the dependencies into a local `.venv`.
@@ -54,6 +64,6 @@ The output is in `src/build/web`. To publish it to GitHub Pages, run the `pygbag
 
 ## Credits
 * Ship designs other than `classic` are original to this project, drawn by [tools/generate_ships.py](tools/generate_ships.py)
-* Title font: Audiowide, under the [SIL Open Font License](src/assets/fonts/Audiowide-OFL.txt)
+* Font: Audiowide, under the [SIL Open Font License](src/assets/fonts/Audiowide-OFL.txt)
 * Other art by Kim Lathrop, free to reuse in non-commercial projects with credit
 * Sounds from sounddogs.com, not to be redistributed (replacement is planned in [#6](https://github.com/deuvarney/Asteroids_Python/issues/6))
