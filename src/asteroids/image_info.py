@@ -1,4 +1,4 @@
-from constants import COORDINATE, SIZE
+from asteroids.constants import COORDINATE, SIZE
 
 
 class ImageInfo:

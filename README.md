@@ -26,7 +26,7 @@ You need [uv](https://docs.astral.sh/uv/getting-started/installation/). It insta
 ```sh
 git clone https://github.com/deuvarney/Asteroids_Python.git
 cd Asteroids_Python
-uv run python main.py
+uv run python src/main.py
 ```
 
 ## Tests
@@ -42,10 +42,10 @@ Before the first web test, install the browser with `uv run --group web playwrig
 To build the browser version:
 
 ```sh
-uv run python -m pygbag --build main.py
+uv run python -m pygbag --title Asteroids --build src/main.py
 ```
 
-The output is in `build/web`. To publish it to GitHub Pages, run the `pygbag_build` workflow from the Actions tab.
+The output is in `src/build/web`. To publish it to GitHub Pages, run the `pygbag_build` workflow from the Actions tab.
 
 ## Credits
 * Art by Kim Lathrop, free to reuse in non-commercial projects with credit

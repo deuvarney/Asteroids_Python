@@ -5,7 +5,7 @@ import asyncio
 import pygame
 import pytest
 
-from constants import HEIGHT, INITIAL_LIVES, INITIAL_SCORE, WIDTH
+from asteroids.constants import HEIGHT, INITIAL_LIVES, INITIAL_SCORE, WIDTH
 
 
 class Player:

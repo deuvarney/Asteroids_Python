@@ -17,9 +17,9 @@ jobs:
     - uses: actions/checkout@v7
     - uses: astral-sh/setup-uv@v10.4.2
     - name: Build web version
-      run: uv run --locked python -m pygbag --build main.py
+      run: uv run --locked python -m pygbag --title Asteroids --build src/main.py
     - name: Upload to GitHub Pages branch gh-pages
       uses: JamesIves/github-pages-deploy-action@v4.9.0
       with:
         branch: gh-pages
-        folder: build/web
+        folder: src/build/web

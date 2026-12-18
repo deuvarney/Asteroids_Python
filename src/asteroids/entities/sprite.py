@@ -3,9 +3,9 @@ from typing import NamedTuple
 
 from pygame import Surface, mixer
 
-from constants import COORDINATE, HEIGHT, VELOCITY, WIDTH
-from image_info import ImageInfo
-from utils import dist, rot_center
+from asteroids.constants import COORDINATE, HEIGHT, VELOCITY, WIDTH
+from asteroids.image_info import ImageInfo
+from asteroids.utils import dist, rot_center
 
 
 @dataclass

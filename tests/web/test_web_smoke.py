@@ -14,7 +14,7 @@ import pygame
 import pytest
 from conftest import ROOT
 
-from constants import HEIGHT, WIDTH
+from asteroids.constants import HEIGHT, WIDTH
 
 sync_api = pytest.importorskip("playwright.sync_api")
 pytestmark = pytest.mark.web
@@ -28,12 +28,12 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
 @pytest.fixture(scope="module")
 def site():
     subprocess.run(
-        [sys.executable, "-m", "pygbag", "--build", "main.py"],
+        [sys.executable, "-m", "pygbag", "--title", "Asteroids", "--build", "src/main.py"],
         cwd=ROOT,
         check=True,
         capture_output=True,
     )
-    handler = functools.partial(QuietHandler, directory=str(ROOT / "build" / "web"))
+    handler = functools.partial(QuietHandler, directory=str(ROOT / "src" / "build" / "web"))
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{server.server_port}/"

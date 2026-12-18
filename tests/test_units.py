@@ -1,10 +1,10 @@
 import pytest
 from pygame import Surface
 
-from constants import HEIGHT, SHIP_VELOCITY_MULTIPLIER, WIDTH
-from image_info import ImageInfo
-from sprite import Sprite
-from utils import angle_to_vector, dist
+from asteroids.constants import HEIGHT, SHIP_VELOCITY_MULTIPLIER, WIDTH
+from asteroids.entities.sprite import Sprite
+from asteroids.image_info import ImageInfo
+from asteroids.utils import angle_to_vector, dist
 
 
 def make_sprite(pos, vel=(0, 0), radius=5, lifespan=None):

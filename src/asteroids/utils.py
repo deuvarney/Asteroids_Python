@@ -2,7 +2,7 @@ import math
 
 from pygame import transform
 
-from constants import COORDINATE
+from asteroids.constants import COORDINATE
 
 # helper functions to handle 2d transformations
 

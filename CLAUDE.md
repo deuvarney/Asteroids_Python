@@ -4,12 +4,12 @@ An Asteroids-style arcade game in Python with pygame, also built for the browser
 
 ## Commands
 
-Run everything from the repository root: asset paths are relative to the working directory.
+Run commands from the repository root.
 
 ```sh
 uv sync                                      # create .venv from uv.lock
-uv run python main.py                        # desktop game
-uv run python -m pygbag --build main.py      # web build, output in build/web
+uv run python src/main.py                        # desktop game
+uv run python -m pygbag --title Asteroids --build src/main.py      # web build, output in src/build/web
 uv run pytest                                # unit and end-to-end tests, headless
 uv run --group web pytest -m web             # web smoke test, needs network
 ```
@@ -18,19 +18,23 @@ Run `uv run ruff check .` and `uv run ruff format .` before committing. Run the 
 
 ## Layout
 
-| File | Contents |
+`src/` is what pygbag bundles for the web, so it holds only what the game needs.
+
+| Path | Contents |
 |---|---|
-| `main.py` | `AsteroidsGame`: input, update, draw, spawning, collisions, async main loop |
-| `sprite.py` | `Sprite` base class: movement, wrapping, rotation, animation, collision |
-| `ship.py` | `Ship(Sprite)`: thrust, turning, shooting |
-| `assets.py` | Loads images and sounds, with an `ImageInfo` for each sprite |
-| `image_info.py` | Center, size, radius, lifespan, animated flag |
-| `constants.py` | Tuning values and type aliases |
-| `utils.py` | Vector, distance and rotation helpers |
+| `src/main.py` | Entry point for desktop and web |
+| `src/asteroids/game.py` | `AsteroidsGame`: input, update, draw, spawning, collisions, async main loop |
+| `src/asteroids/entities/` | `Sprite` base class and `Ship` |
+| `src/asteroids/assets.py` | `load_assets()`, with an `ImageInfo` for each sprite |
+| `src/asteroids/constants.py` | Tuning values and type aliases |
+| `src/asteroids/utils.py` | Vector, distance and rotation helpers |
+| `src/assets/` | Images and sounds |
+| `tests/` | Unit and end-to-end tests; `tests/web/` is the browser test |
 
 ## Things to know
 
-- `assets.py` calls `convert_alpha()` at import time, so it must be imported after `pygame.display.set_mode()`.
+- `load_assets()` needs the display mode set first. `AsteroidsGame` does both.
+- `src/main.py` must keep `import pygame`, which pygbag uses to decide what to load.
 - The main loop must stay `async` and `await asyncio.sleep(0)` every frame, or the web build freezes.
 - Parts of pygame are missing in the browser, such as `pygame.time.set_timer`.
 - Sprites move while being drawn (`process_sprite_group`), so tests call both `update()` and `draw()`.
@@ -39,11 +43,10 @@ Run `uv run ruff check .` and `uv run ruff format .` before committing. Run the 
 - Movement, friction and lifespans are counted per frame at 60 FPS.
 - The dependency is `pygame-ce`, imported as `pygame`.
 - Develop on Python 3.13 (`.python-version`). The browser runs 3.12, so don't use newer syntax.
-- `pygbag.ini` lists what to leave out of the web build.
 
 ## Conventions
 
-- Put tuning values in `constants.py`.
+- Put tuning values in `src/asteroids/constants.py`.
 - Keep game rules separate from rendering where practical, which would ease a later port (issue #7).
 
 ## Workflow

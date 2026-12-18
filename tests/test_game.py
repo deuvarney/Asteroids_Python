@@ -1,14 +1,19 @@
 from conftest import step
 
-import main
-from constants import HEIGHT, INITIAL_LIVES, ROCK_SPAWN_INTERVAL_FRAMES, WIDTH
-from sprite import Sprite
+from asteroids.constants import (
+    ASTEROID_SPAWN_MIN_COUNT,
+    HEIGHT,
+    INITIAL_LIVES,
+    ROCK_SPAWN_INTERVAL_FRAMES,
+    WIDTH,
+)
+from asteroids.entities.sprite import Sprite
 
 
 def add_rock(game, center):
-    info = main.asteroid_info
+    info = game.assets.asteroid_info
     pos = [center[0] - info.get_center()[0], center[1] - info.get_center()[1]]
-    rock = Sprite(pos, [0, 0], 0, 0, main.asteroid_image, info)
+    rock = Sprite(pos, [0, 0], 0, 0, game.assets.asteroid_image, info)
     game.rock_group.add(rock)
     return rock
 
@@ -27,7 +32,7 @@ def test_click_on_splash_starts_the_game(game):
 def test_missile_hit_scores_and_removes_the_rock(game):
     start(game)
     add_rock(game, (100, 100))
-    missile = Sprite([95, 95], [0, 0], 0, 0, main.missile_image, main.missile_info)
+    missile = Sprite([95, 95], [0, 0], 0, 0, game.assets.missile_image, game.assets.missile_info)
     game.missile_group.add(missile)
     step(game)
     assert game.score == 1
@@ -55,15 +60,17 @@ def test_losing_the_last_life_ends_the_game(game):
 
 def test_missiles_expire(game):
     start(game)
-    game.missile_group.add(Sprite([0, 0], [1, 0], 0, 0, main.missile_image, main.missile_info))
-    step(game, main.missile_info.get_lifespan())
+    game.missile_group.add(
+        Sprite([0, 0], [1, 0], 0, 0, game.assets.missile_image, game.assets.missile_info)
+    )
+    step(game, game.assets.missile_info.get_lifespan())
     assert not game.missile_group
 
 
 def test_spawner_stops_at_the_maximum(game):
     for _ in range(200):
         game.asteroid_spawner()
-    assert len(game.rock_group) == main.ASTEROID_SPAWN_MIN_COUNT + 1
+    assert len(game.rock_group) == ASTEROID_SPAWN_MIN_COUNT + 1
 
 
 def test_rocks_spawn_on_an_interval_while_playing(game, monkeypatch):

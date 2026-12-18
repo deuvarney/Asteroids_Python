@@ -1,30 +1,26 @@
 """Run the game headlessly for tests."""
 
 import os
-import sys
+import random
 from pathlib import Path
+
+import pygame
+import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 
 os.environ["SDL_VIDEODRIVER"] = "dummy"
 os.environ["SDL_AUDIODRIVER"] = "dummy"
-# Assets are loaded with paths relative to the repository root.
-os.chdir(ROOT)
-sys.path.insert(0, str(ROOT))
 
-import random
-
-import pytest
-
-import main
+from asteroids.game import AsteroidsGame
 
 
 @pytest.fixture
 def game():
     random.seed(1)
-    game = main.AsteroidsGame()
+    game = AsteroidsGame()
     yield game
-    main.pygame.event.clear()
+    pygame.event.clear()
 
 
 def step(game, frames=1):

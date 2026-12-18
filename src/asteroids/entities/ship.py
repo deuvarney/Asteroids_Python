@@ -1,6 +1,6 @@
 from pygame import Surface, mixer
 
-from constants import (
+from asteroids.constants import (
     COORDINATE,
     MISSILE_SPEED,
     SHIP_THRUST_FADE_IN_TIME,
@@ -10,9 +10,9 @@ from constants import (
     SHIP_VELOCITY_MULTIPLIER,
     VELOCITY,
 )
-from image_info import ImageInfo
-from sprite import Sprite, Sprite_Image_Pos, Sprite_Pos_Details
-from utils import angle_to_vector
+from asteroids.entities.sprite import Sprite, Sprite_Image_Pos, Sprite_Pos_Details
+from asteroids.image_info import ImageInfo
+from asteroids.utils import angle_to_vector
 
 
 class Ship(Sprite):
