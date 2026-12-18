@@ -268,6 +268,13 @@ function show_infobox() {
         div.emscripten_border { border: 1px solid black; }
         div.thick_border { border: 4px solid black; }
 
+        /* The art looks soft if stretched far past its 800x600 size. pythons.js keeps the
+           shape and centers the canvas; this only stops it growing. */
+        #canvas {
+            max-width: 960px !important;
+            max-height: 720px !important;
+        }
+
         /* the canvas *must not* have any border or padding, or mouse coords will be wrong */
         /* average size of droid screen 470dp x 320dp  */
         canvas.emscripten {

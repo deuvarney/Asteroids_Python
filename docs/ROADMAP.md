@@ -58,7 +58,7 @@ An upgrade is kept for the rest of the run. `arrow`, `crescent` and `classic` ar
 
 Each step leaves the game playable. Shot tuning (#32, #30), levels (#10, #23, #34) and the shield (#13) are done.
 
-1. **Playtest levels 1 to 6** and adjust (#36)
+1. **Playtest levels 1 to 6** and adjust (#36), along with a limit on firing (#43) and earning shield charge by destroying asteroids (#44)
 2. **Weapons, upgrades, then power-ups:** #12, #37, #11
 3. **New threats:** #26 attack ships, #38 armored rocks
 4. **Rewards:** #35 extra lives
