@@ -10,9 +10,11 @@ Run everything from the repository root: asset paths are relative to the working
 uv sync                                      # create .venv from uv.lock
 uv run python main.py                        # desktop game
 uv run python -m pygbag --build main.py      # web build, output in build/web
+uv run pytest                                # unit and end-to-end tests, headless
+uv run --group web pytest -m web             # web smoke test, needs network
 ```
 
-There are no tests or linter yet (issues #21 and #5).
+There is no linter yet (issue #5). Run the web test after changing the main loop or using a new pygame feature.
 
 ## Layout
 
@@ -30,6 +32,8 @@ There are no tests or linter yet (issues #21 and #5).
 
 - `assets.py` calls `convert_alpha()` at import time, so it must be imported after `pygame.display.set_mode()`.
 - The main loop must stay `async` and `await asyncio.sleep(0)` every frame, or the web build freezes.
+- Parts of pygame are missing in the browser, such as `pygame.time.set_timer`.
+- Sprites move while being drawn (`process_sprite_group`), so tests call both `update()` and `draw()`.
 - `Sprite.pos` is the top-left corner. Use `pos_center` for geometry.
 - Angles are in degrees: 0 points right, positive is counter-clockwise. `Ship.increment_angle_vel` turns clockwise and `decrement_angle_vel` turns counter-clockwise.
 - Movement, friction and lifespans are counted per frame at 60 FPS.

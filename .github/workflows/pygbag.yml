@@ -5,8 +5,12 @@ permissions:
   contents: write
 
 jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
   build-pygbag:
     name: Build for Emscripten pygbag runtime
+    needs: test
     runs-on: ubuntu-latest
 
     steps:

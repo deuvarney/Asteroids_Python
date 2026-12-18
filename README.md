@@ -29,6 +29,14 @@ cd Asteroids_Python
 uv run python main.py
 ```
 
+## Tests
+```sh
+uv run pytest                        # unit and end-to-end tests
+uv run --group web pytest -m web     # builds the web version and plays it in a headless browser
+```
+
+Before the first web test, install the browser with `uv run --group web playwright install chromium`.
+
 ## Web build and deployment
 To build the browser version:
 
