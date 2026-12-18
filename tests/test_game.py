@@ -1,3 +1,4 @@
+import pygame
 import pytest
 from conftest import step
 
@@ -116,3 +117,12 @@ def test_drawing_does_not_move_anything(game):
     before = list(rock.pos)
     game.draw()
     assert rock.pos == before
+
+
+def test_a_sprite_on_an_edge_is_drawn_on_both_sides(game):
+    image = pygame.Surface((20, 20))
+    image.fill((0, 255, 0))
+    game.screen.fill((0, 0, 0))
+    game.blit_wrapped(image, (WIDTH - 10, 100))
+    assert game.screen.get_at((WIDTH - 5, 110))[:3] == (0, 255, 0)
+    assert game.screen.get_at((5, 110))[:3] == (0, 255, 0)

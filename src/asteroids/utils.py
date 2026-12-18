@@ -2,7 +2,7 @@ import math
 
 from pygame import transform
 
-from asteroids.constants import COORDINATE
+from asteroids.constants import COORDINATE, HEIGHT, WIDTH
 
 # helper functions to handle 2d transformations
 
@@ -38,6 +38,22 @@ def dist(p, q):
         float: The Euclidean distance between the two points.
     """
     return math.sqrt((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2)
+
+
+def wrapped_dist(p, q):
+    """
+    Computes the shortest distance between two points on a screen that wraps at its edges.
+
+    Args:
+        p (list): First point.
+        q (list): Second point.
+
+    Returns:
+        float: The distance, going across an edge if that is shorter.
+    """
+    dx = abs(p[0] - q[0]) % WIDTH
+    dy = abs(p[1] - q[1]) % HEIGHT
+    return math.hypot(min(dx, WIDTH - dx), min(dy, HEIGHT - dy))
 
 
 def rot_center(image, angle):

@@ -27,7 +27,7 @@ from asteroids.constants import (
 )
 from asteroids.entities.ship import Ship
 from asteroids.entities.sprite import Sprite
-from asteroids.utils import dist
+from asteroids.utils import wrapped_dist
 
 
 class AsteroidsGame:
@@ -160,7 +160,7 @@ class AsteroidsGame:
         self.screen.blit(self.font.render(str(self.lives), True, (255, 255, 255)), (50, 80))
         self.screen.blit(self.font.render(str(self.score), True, (255, 255, 255)), (680, 80))
 
-        self.screen.blit(*self.my_ship.draw())
+        self.blit_wrapped(*self.my_ship.draw())
 
         self.draw_sprite_group(self.rock_group)
         self.draw_sprite_group(self.missile_group)
@@ -177,7 +177,15 @@ class AsteroidsGame:
 
     def draw_sprite_group(self, group: set[Sprite]):
         for sprite in group:
-            self.screen.blit(*sprite.draw())
+            self.blit_wrapped(*sprite.draw())
+
+    def blit_wrapped(self, image: Surface, pos):
+        """Draw an image, repeating the part that crosses an edge on the opposite side."""
+        width, height = image.get_size()
+        for x in (pos[0] - WIDTH, pos[0], pos[0] + WIDTH):
+            for y in (pos[1] - HEIGHT, pos[1], pos[1] + HEIGHT):
+                if -width < x < WIDTH and -height < y < HEIGHT:
+                    self.screen.blit(image, (x, y))
 
     def update_sprite_group(self, group: set[Sprite]):
         for sprite in group.copy():
@@ -202,7 +210,8 @@ class AsteroidsGame:
                 ),
                 self.assets.asteroid_info,
             )
-            if dist(new_rock.pos, self.my_ship.pos) > ASTEROID_SPAWN_MIN_DISTANCE:
+            distance = wrapped_dist(new_rock.pos_center, self.my_ship.pos_center)
+            if distance > ASTEROID_SPAWN_MIN_DISTANCE:
                 self.rock_group.add(new_rock)
 
     def group_collide(self, group: set[Sprite], other_object: Sprite):

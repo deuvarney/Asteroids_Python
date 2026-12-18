@@ -21,10 +21,22 @@ def test_angle_to_vector(angle, expected):
     assert angle_to_vector(angle) == pytest.approx(list(expected), abs=1e-9)
 
 
-def test_sprite_wraps_around_the_screen():
-    sprite = make_sprite([WIDTH - 1, 0], vel=[2, -1])
+def test_sprite_wraps_when_its_center_leaves_the_screen():
+    sprite = make_sprite([WIDTH - 6, -5], vel=[2, -1])  # center (WIDTH - 1, 0)
     sprite.update()
-    assert sprite.pos == [1, HEIGHT - 1]
+    assert sprite.pos_center == [1, HEIGHT - 1]
+
+
+def test_sprite_stays_put_while_its_center_is_on_screen():
+    sprite = make_sprite([-4, 100], vel=[-0.5, 0])
+    sprite.update()
+    assert sprite.pos == [-4.5, 100]
+
+
+def test_collision_reaches_across_the_edges():
+    left = make_sprite([-4, -4])  # center (1, 1)
+    right = make_sprite([WIDTH - 6, HEIGHT - 6])  # center (WIDTH - 1, HEIGHT - 1)
+    assert left.collide(right)
 
 
 def test_sprite_expires_after_its_lifespan():

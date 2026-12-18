@@ -5,7 +5,7 @@ from pygame import Surface, mixer
 
 from asteroids.constants import COORDINATE, HEIGHT, VELOCITY, WIDTH
 from asteroids.image_info import ImageInfo
-from asteroids.utils import dist, rot_center
+from asteroids.utils import rot_center, wrapped_dist
 
 
 @dataclass
@@ -125,9 +125,10 @@ class Sprite:
         # update angle
         self.angle = (self.angle + round(self.angle_vel * self.angle_velocity_multiplier)) % 360
 
-        # update position
-        self.pos[0] = (self.pos[0] + self.vel[0]) % WIDTH
-        self.pos[1] = (self.pos[1] + self.vel[1]) % HEIGHT
+        # Move, wrapping when the center leaves the screen
+        center_x, center_y = self.pos_center
+        self.pos[0] = (center_x + self.vel[0]) % WIDTH - self.image_center[0]
+        self.pos[1] = (center_y + self.vel[1]) % HEIGHT - self.image_center[1]
 
         self.age += 1
         if self.age >= self.lifespan:
@@ -144,7 +145,10 @@ class Sprite:
         Returns:
             bool: True if a collision has occurred, False otherwise.
         """
-        if dist(self.pos_center, other_object.pos_center) <= self.radius + other_object.radius:
+        if (
+            wrapped_dist(self.pos_center, other_object.pos_center)
+            <= self.radius + other_object.radius
+        ):
             return True
         return False
 

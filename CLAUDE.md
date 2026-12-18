@@ -38,7 +38,7 @@ Run `uv run ruff check .` and `uv run ruff format .` before committing. Run the 
 - The main loop must stay `async` and `await asyncio.sleep(0)` every frame, or the web build freezes.
 - Parts of pygame are missing in the browser, such as `pygame.time.set_timer`.
 - `update()` advances one fixed step and `draw()` only renders. `advance()` turns elapsed time into steps.
-- `Sprite.pos` is the top-left corner. Use `pos_center` for geometry.
+- `Sprite.pos` is the top-left corner. Use `pos_center` for geometry, and `wrapped_dist` since the screen wraps.
 - Angles are in degrees: 0 points right, positive is counter-clockwise. `Ship.increment_angle_vel` turns clockwise and `decrement_angle_vel` turns counter-clockwise.
 - Movement, friction and lifespans are counted per step, 60 steps a second.
 - The dependency is `pygame-ce`, imported as `pygame`.
