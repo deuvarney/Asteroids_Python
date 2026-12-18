@@ -41,6 +41,7 @@ Before committing, run Ruff and the tests. Run the web test after changing the m
 | `src/assets/` | Images, sounds and fonts |
 | `src/static/` | Copied next to the web page (a link to the font) |
 | `tools/` | Scripts that generate art |
+| `sounds_for_later/` | Sounds for features not built yet |
 | `web/` | Page template and favicon for the web build |
 | `tests/` | Unit and end-to-end tests; `tests/web/` is the browser test |
 | `docs/ROADMAP.md` | Level design and order of work |
@@ -83,6 +84,7 @@ From `SHIELD_FROM_LEVEL`, holding Down raises it. A hit breaks the asteroid and 
 
 - Put tuning values in `constants.py`, and level and asteroid rules in `levels.py`.
 - All text uses the bundled Audiowide font (`Assets.font_path`), not system fonts.
+- To add a sound, put an OGG in `src/assets/sound`, list it in `SOUND_VOLUMES` and credit it in `CREDITS.md`. Only public domain (CC0) sounds are used so far.
 - To add a ship, add it to `tools/generate_ships.py` and `SHIP_NAMES`.
 - The game's name is `GAME_TITLE` in constants, and `--title` in the web build commands.
 - Keep game rules separate from rendering where practical, which would ease a later port (issue #7).

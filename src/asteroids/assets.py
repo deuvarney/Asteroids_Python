@@ -7,9 +7,10 @@ import pygame
 from asteroids.constants import (
     HEIGHT,
     MISSILE_LIFESPAN,
-    MISSILE_VOLUME,
     SHIP_NAMES,
     SHIP_RADIUS,
+    SOUND_CHANNELS,
+    SOUND_VOLUMES,
     WIDTH,
 )
 from asteroids.image_info import ImageInfo
@@ -37,19 +38,12 @@ class Assets:
     explosion_info: ImageInfo
     explosion_image: pygame.Surface
     soundtrack_path: str
-    missile_sound: pygame.mixer.Sound
-    ship_thrust_sound: pygame.mixer.Sound
-    explosion_sound: pygame.mixer.Sound
+    sounds: dict[str, pygame.mixer.Sound]  # By the names in SOUND_VOLUMES.
 
     def set_muted(self, muted: bool) -> None:
         """Silence the music and every sound, or restore their volumes."""
-        volumes = (
-            (self.missile_sound, MISSILE_VOLUME),
-            (self.ship_thrust_sound, 1.0),
-            (self.explosion_sound, 1.0),
-        )
-        for sound, volume in volumes:
-            sound.set_volume(0 if muted else volume)
+        for name, sound in self.sounds.items():
+            sound.set_volume(0 if muted else SOUND_VOLUMES[name])
         pygame.mixer.music.set_volume(0 if muted else 1.0)
 
 
@@ -103,14 +97,13 @@ def load_assets() -> Assets:
     explosion_info = ImageInfo([64, 64], [128, 128], 17, 24, True)
     explosion_image = _image("explosion_alpha.png")
 
-    # sound assets purchased from sounddogs.com, please do not redistribute
-
+    # Sounds are public domain (CC0). Their sources are in assets/sound/CREDITS.md.
     soundtrack_path = str(ASSET_DIR / "sound" / "soundtrack.ogg")
 
-    missile_sound = _sound("missile_sound.ogg")
-    missile_sound.set_volume(MISSILE_VOLUME)
-    ship_thrust_sound = _sound("thrust.ogg")
-    explosion_sound = _sound("explosion.ogg")
+    pygame.mixer.set_num_channels(SOUND_CHANNELS)
+    sounds = {name: _sound(f"{name}.ogg") for name in SOUND_VOLUMES}
+    for name, sound in sounds.items():
+        sound.set_volume(SOUND_VOLUMES[name])
 
     return Assets(
         debris_image=debris_image,
@@ -125,7 +118,5 @@ def load_assets() -> Assets:
         explosion_info=explosion_info,
         explosion_image=explosion_image,
         soundtrack_path=soundtrack_path,
-        missile_sound=missile_sound,
-        ship_thrust_sound=ship_thrust_sound,
-        explosion_sound=explosion_sound,
+        sounds=sounds,
     )

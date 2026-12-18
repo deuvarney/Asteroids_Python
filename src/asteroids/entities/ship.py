@@ -97,7 +97,7 @@ class Ship(Sprite):
             return
         self.thrust = on
         if on:
-            sound.play(fade_ms=SHIP_THRUST_FADE_IN_TIME)
+            sound.play(loops=-1, fade_ms=SHIP_THRUST_FADE_IN_TIME)
         else:
             sound.fadeout(SHIP_THRUST_FADE_OUT_TIME)
 

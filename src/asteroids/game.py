@@ -17,6 +17,8 @@ from asteroids.constants import (
     FPS,
     GAME_TITLE,
     HEIGHT,
+    HUD_MARGIN_X,
+    HUD_MARGIN_Y,
     INITIAL_LIVES,
     INITIAL_SCORE,
     INVULNERABLE_STEPS,
@@ -99,6 +101,9 @@ class AsteroidsGame:
         self.last_entry: Entry | None = None
         self.reset()
 
+    def play(self, name: str):
+        self.assets.sounds[name].play()
+
     def reset(self):
         """Put the ship, sprites and counters back to how a new game starts."""
         self.score = INITIAL_SCORE
@@ -131,6 +136,7 @@ class AsteroidsGame:
         index = SHIP_NAMES.index(self.ship_name)
         self.ship_name = SHIP_NAMES[(index + step) % len(SHIP_NAMES)]
         self.my_ship = self.make_ship()
+        self.play("menu_move")
 
     def start_game(self):
         self.reset()
@@ -139,12 +145,13 @@ class AsteroidsGame:
         self.start_level(self.first_level)
         pygame.mixer.music.play(loops=-1, fade_ms=SOUNDTRACK_FADE_IN_TIME)
 
-    def start_level(self, number: int):
+    def start_level(self, number: int, bonus: int = 0):
         """Show the level banner. Its asteroids appear when the banner goes away."""
         self.level = level(number)
         self.banner_steps = LEVEL_BANNER_STEPS
-        # Set only when the previous level was actually cleared.
-        self.cleared_bonus = 0
+        # Given only when the previous level was actually cleared.
+        self.cleared_bonus = bonus
+        self.play("level_clear" if bonus else "level_start")
 
     def handle_dev_key(self, key: int):
         """
@@ -153,6 +160,7 @@ class AsteroidsGame:
         """
         if self.state is State.TITLE and key in (pygame.K_UP, pygame.K_DOWN):
             self.first_level = clamp_level(self.first_level + (1 if key == pygame.K_UP else -1))
+            self.play("menu_move")
         elif self.state is State.PLAYING and key in (pygame.K_n, pygame.K_b):
             self.rock_group.clear()
             self.missile_group.clear()
@@ -203,13 +211,14 @@ class AsteroidsGame:
         self.shield_up = False
         self.rock_group = set()
         self.missile_group = set()
-        self.my_ship.set_thrust(False, self.assets.ship_thrust_sound)
+        self.my_ship.set_thrust(False, self.assets.sounds["thrust"])
         pygame.mixer.music.fadeout(SOUNDTRACK_FADE_OUT_TIME)
         # Saved straight away, so closing the game can't lose it.
         # Developer mode can skip levels, so its scores don't count.
         if not self.dev.enabled:
             entry = self.scoreboard.add(self.score, self.level.number)
             self.new_entry = self.last_entry = entry
+        self.play("high_score" if self.new_entry else "game_over")
 
     def type_initials(self, key: int):
         entry = self.new_entry
@@ -217,12 +226,15 @@ class AsteroidsGame:
             self.confirm_initials()
         elif key == pygame.K_BACKSPACE:
             entry.initials = entry.initials[:-1]
+            self.play("type")
         elif pygame.K_a <= key <= pygame.K_z or pygame.K_0 <= key <= pygame.K_9:
             entry.initials = (entry.initials + chr(key).upper())[:INITIALS_LENGTH]
+            self.play("type")
 
     def confirm_initials(self):
         self.scoreboard.save()
         self.new_entry = None
+        self.play("confirm")
 
     def toggle_pause(self):
         if self.state is State.PLAYING:
@@ -244,6 +256,7 @@ class AsteroidsGame:
         self.held_keys.clear()
         self.reset()
         self.state = State.TITLE
+        self.play("confirm")
 
     def toggle_mute(self):
         self.muted = not self.muted
@@ -261,7 +274,10 @@ class AsteroidsGame:
             self.type_initials(event.key)
             return
         if event.key in PAUSE_KEYS:
-            self.toggle_pause()
+            if self.state in (State.PLAYING, State.PAUSED):
+                self.toggle_pause()
+                # Played after pausing, which would otherwise silence it too.
+                self.play("pause")
             return
         if event.key == MUTE_KEY:
             self.toggle_mute()
@@ -272,6 +288,7 @@ class AsteroidsGame:
         if event.key in ENTER_KEYS:
             if self.state is State.GAME_OVER:
                 self.state = State.TITLE
+                self.play("confirm")
             elif self.state is State.TITLE:
                 self.start_game()
 
@@ -291,7 +308,7 @@ class AsteroidsGame:
     def apply_controls(self):
         turn = (pygame.K_LEFT in self.held_keys) - (pygame.K_RIGHT in self.held_keys)
         self.my_ship.set_turn(turn)
-        self.my_ship.set_thrust(pygame.K_UP in self.held_keys, self.assets.ship_thrust_sound)
+        self.my_ship.set_thrust(pygame.K_UP in self.held_keys, self.assets.sounds["thrust"])
 
     def fire_missile(self):
         missile_details = self.my_ship.shoot(self.assets.missile_info)
@@ -302,7 +319,7 @@ class AsteroidsGame:
             missile_details.angle_velocity,
             self.assets.missile_image,
             self.assets.missile_info,
-            self.assets.missile_sound,
+            self.assets.sounds["shot"],
             wraps=False,
         )
         # The nose of a ship crossing an edge is drawn on the other side, so fire from there.
@@ -316,6 +333,7 @@ class AsteroidsGame:
             self.confirm_initials()
         elif self.state is State.GAME_OVER:
             self.state = State.TITLE
+            self.play("confirm")
         elif self.state is State.TITLE:
             if self.splash_rect.collidepoint(pos):
                 self.start_game()
@@ -368,6 +386,7 @@ class AsteroidsGame:
     def update_shield(self):
         """Raise the shield while Down is held and it has charge, otherwise recharge it."""
         held = self.shield_unlocked and pygame.K_DOWN in self.held_keys
+        was_up, was_spent = self.shield_up, self.shield_spent
         # After running out, the key has to be released before the shield works again.
         self.shield_spent = held and (self.shield_spent or self.shield_charge <= 0)
         needed = 1 if self.shield_up else SHIELD_MIN_CHARGE
@@ -376,6 +395,10 @@ class AsteroidsGame:
             self.shield_charge -= 1
         else:
             self.shield_charge = min(SHIELD_MAX_CHARGE, self.shield_charge + SHIELD_RECHARGE)
+        if self.shield_up and not was_up:
+            self.play("shield_up")
+        elif self.shield_spent and not was_spent:
+            self.play("shield_empty")
 
     def check_shield_hit(self):
         """An asteroid hitting the shield breaks, at the cost of some charge."""
@@ -391,6 +414,7 @@ class AsteroidsGame:
         )
         if rock is None:
             return
+        self.play("shield_hit")
         self.explode(rock)
         self.break_asteroid(rock)
         self.shield_charge = max(0, self.shield_charge - SHIELD_HIT_COST)
@@ -429,14 +453,15 @@ class AsteroidsGame:
         elif not self.rock_group:
             bonus = self.level.bonus
             self.score += bonus
-            self.start_level(self.level.number + 1)
-            self.cleared_bonus = bonus
+            self.start_level(self.level.number + 1, bonus)
 
     def first_collision(self, group: set, other: Sprite):
         return next((sprite for sprite in group if sprite.collide(other)), None)
 
     def explode(self, target: Sprite):
         info = self.assets.explosion_info
+        rock = isinstance(target, Asteroid)
+        sound = f"explosion_{target.size.name}" if rock else "ship_destroyed"
         position = [target.pos_center[i] - info.get_center()[i] for i in (0, 1)]
         self.explosion_group.add(
             Sprite(
@@ -446,7 +471,7 @@ class AsteroidsGame:
                 0,
                 self.assets.explosion_image,
                 info,
-                self.assets.explosion_sound,
+                self.assets.sounds[sound],
             )
         )
 
@@ -506,8 +531,11 @@ class AsteroidsGame:
         self.blit_wrapped(self.shield_image, (x - SHIELD_RADIUS, y - SHIELD_RADIUS))
 
     def draw_shield_meter(self):
-        self.screen.blit(self.small_font.render("Shield", True, WHITE), (50, 112))
-        meter = pygame.Rect(50, 132, 100, 8)
+        """A charge bar along the bottom left."""
+        label = self.small_font.render("Shield", True, WHITE)
+        middle = HEIGHT - HUD_MARGIN_Y - 8
+        self.screen.blit(label, label.get_rect(midleft=(HUD_MARGIN_X, middle)))
+        meter = pygame.Rect(HUD_MARGIN_X + label.get_width() + 12, middle - 4, 100, 8)
         filled = meter.copy()
         filled.width = round(meter.width * self.shield_charge / SHIELD_MAX_CHARGE)
         ready = self.shield_up or self.shield_charge >= SHIELD_MIN_CHARGE
@@ -515,19 +543,24 @@ class AsteroidsGame:
         pygame.draw.rect(self.screen, WHITE, meter.inflate(4, 4), width=1)
 
     def draw_hud(self):
-        """Lives, score and level, drawn over the sprites."""
-        self.screen.blit(self.font.render("Lives", True, WHITE), (50, 50))
-        self.screen.blit(self.font.render("Score", True, WHITE), (680, 50))
-        self.screen.blit(self.font.render(str(self.lives), True, WHITE), (50, 80))
-        self.screen.blit(self.font.render(str(self.score), True, WHITE), (680, 80))
+        """Lives, level and score along the top, drawn over the sprites."""
+        right = WIDTH - HUD_MARGIN_X
+        for row, (lives, score) in enumerate((("Lives", "Score"), (self.lives, self.score))):
+            y = HUD_MARGIN_Y + row * 22
+            text = self.font.render(str(lives), True, WHITE)
+            self.screen.blit(text, (HUD_MARGIN_X, y))
+            text = self.font.render(str(score), True, WHITE)
+            self.screen.blit(text, text.get_rect(topright=(right, y)))
 
         if self.state is not State.TITLE:
-            self.draw_centered(self.font, f"Level {self.level.number}", 60, WHITE)
+            text = self.font.render(f"Level {self.level.number}", True, WHITE)
+            self.screen.blit(text, text.get_rect(midtop=(WIDTH // 2, HUD_MARGIN_Y)))
             if self.shield_unlocked:
                 self.draw_shield_meter()
         if self.muted:
             text = self.small_font.render("Sound off (M)", True, WHITE)
-            self.screen.blit(text, (50, HEIGHT - 30))
+            corner = (right, HEIGHT - HUD_MARGIN_Y)
+            self.screen.blit(text, text.get_rect(bottomright=corner))
 
     def draw_banner(self):
         number = self.level.number

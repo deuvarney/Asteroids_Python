@@ -79,4 +79,4 @@ The output is in `src/build/web`. To publish it to GitHub Pages, run the `pygbag
 * Ship designs other than `classic` are original to this project, drawn by [tools/generate_ships.py](tools/generate_ships.py)
 * Font: Audiowide, under the [SIL Open Font License](src/assets/fonts/Audiowide-OFL.txt)
 * Other art by Kim Lathrop, free to reuse in non-commercial projects with credit
-* Sounds from sounddogs.com, not to be redistributed (replacement is planned in [#6](https://github.com/deuvarney/Asteroids_Python/issues/6))
+* Sounds and music by Kenney, rubberduck and yd, public domain (CC0): [sound credits](src/assets/sound/CREDITS.md)
