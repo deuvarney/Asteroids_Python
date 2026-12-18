@@ -30,6 +30,7 @@ Run `uv run ruff check .` and `uv run ruff format .` before committing. Run the 
 | `src/asteroids/constants.py` | Tuning values and type aliases |
 | `src/asteroids/utils.py` | Vector, distance and rotation helpers |
 | `src/assets/` | Images and sounds |
+| `tools/` | Scripts that generate art |
 | `tests/` | Unit and end-to-end tests; `tests/web/` is the browser test |
 
 ## Things to know

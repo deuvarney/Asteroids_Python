@@ -41,6 +41,7 @@ def _sound(name: str) -> pygame.mixer.Sound:
 def load_assets() -> Assets:
     """Load images and sounds. The display mode must already be set."""
     # art assets created by Kim Lathrop, may be freely re-used in non-commercial projects, please credit Kim
+    # (except ship.png, which is original to this project: tools/generate_ship.py)
 
     # debris images - debris1_brown.png, debris2_brown.png, debris3_brown.png, debris4_brown.png
     #                 debris1_blue.png, debris2_blue.png, debris3_blue.png, debris4_blue.png, debris_blend.png
@@ -56,7 +57,7 @@ def load_assets() -> Assets:
 
     # ship image
     ship_info = ImageInfo([45, 45], [90, 90], 35)
-    ship_image = _image("double_ship.png")
+    ship_image = _image("ship.png")
     ship_image_inactive = ship_image.subsurface((0, 0, *ship_info.get_size()))
     ship_image_active = ship_image.subsurface((ship_info.get_size()[0], 0, *ship_info.get_size()))
 

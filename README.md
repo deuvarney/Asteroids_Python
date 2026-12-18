@@ -52,5 +52,6 @@ uv run python -m pygbag --title Asteroids --build src/main.py
 The output is in `src/build/web`. To publish it to GitHub Pages, run the `pygbag_build` workflow from the Actions tab.
 
 ## Credits
-* Art by Kim Lathrop, free to reuse in non-commercial projects with credit
+* Ship art is original to this project, drawn by [tools/generate_ship.py](tools/generate_ship.py)
+* Other art by Kim Lathrop, free to reuse in non-commercial projects with credit
 * Sounds from sounddogs.com, not to be redistributed (replacement is planned in [#6](https://github.com/deuvarney/Asteroids_Python/issues/6))
