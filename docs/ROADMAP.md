@@ -48,6 +48,8 @@ An upgrade is kept for the rest of the run. `arrow`, `crescent` and `classic` ar
 
 **Weapons (#12) and power-ups (#11).** Destroying a small asteroid sometimes drops a pickup, which drifts for 8 seconds. Weapon pickups last 10 seconds, then the ship returns to its tier's gun. Rapid fire is one of them: while it lasts, holding Space keeps firing. Homing missiles and nukes follow later (#40).
 
+**Dodge roll (#45).** A quick sideways burst to get out of an asteroid's path, with a cooldown.
+
 **Attack ships (#26).** From level 4, ships that move across the screen and shoot at the player.
 
 **Armored rocks (#38).** Some rocks take several shots, and look more cracked after each one.
@@ -58,8 +60,8 @@ An upgrade is kept for the rest of the run. `arrow`, `crescent` and `classic` ar
 
 Each step leaves the game playable. Shot tuning (#32, #30), levels (#10, #23, #34) and the shield (#13) are done.
 
-1. **Playtest levels 1 to 6** and adjust (#36), along with a limit on firing (#43) and earning shield charge by destroying asteroids (#44)
-2. **Weapons, upgrades, then power-ups:** #12, #37, #11
+1. **New tools:** #37 twin and triple shots, #45 dodge roll, #12 weapons, #11 power-ups, with a limit on firing (#43) and earning shield charge (#44)
+2. **Playtest and tune** (#36) once those are in, as they are expected to offset much of the current difficulty
 3. **New threats:** #26 attack ships, #38 armored rocks
 4. **Rewards:** #35 extra lives
 5. **Look and feel:** #41, #6, #14, #15
