@@ -1,0 +1,15 @@
+[project]
+name = "asteroids"
+version = "0.1.0"
+description = "An Asteroids-style arcade game built with pygame"
+readme = "README.md"
+# 3.12 is the Python version pygbag uses in the browser.
+requires-python = ">=3.12"
+dependencies = [
+    "pygame-ce>=2.5.8",
+]
+
+[dependency-groups]
+dev = [
+    "pygbag>=0.9.3",
+]

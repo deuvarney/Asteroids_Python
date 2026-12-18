@@ -7,10 +7,9 @@ An Asteroids-style arcade game in Python with pygame, also built for the browser
 Run everything from the repository root: asset paths are relative to the working directory.
 
 ```sh
-python -m venv venv && source venv/bin/activate
-pip install -r requirements.txt
-python main.py                      # desktop game
-python -m pygbag --build main.py    # web build, output in build/web
+uv sync                                      # create .venv from uv.lock
+uv run python main.py                        # desktop game
+uv run python -m pygbag --build main.py      # web build, output in build/web
 ```
 
 There are no tests or linter yet (issues #21 and #5).
@@ -34,6 +33,9 @@ There are no tests or linter yet (issues #21 and #5).
 - `Sprite.pos` is the top-left corner. Use `pos_center` for geometry.
 - Angles are in degrees: 0 points right, positive is counter-clockwise. `Ship.increment_angle_vel` turns clockwise and `decrement_angle_vel` turns counter-clockwise.
 - Movement, friction and lifespans are counted per frame at 60 FPS.
+- The dependency is `pygame-ce`, imported as `pygame`.
+- Develop on Python 3.13 (`.python-version`). The browser runs 3.12, so don't use newer syntax.
+- `pygbag.ini` lists what to leave out of the web build.
 
 ## Conventions
 

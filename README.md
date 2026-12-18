@@ -21,22 +21,19 @@ Planned work is tracked in the [issues](https://github.com/deuvarney/Asteroids_P
 | Fire | Space |
 
 ## Running locally
-You need Python 3.9 to 3.13 (the pinned pygame version has no prebuilt packages for newer releases).
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/). It installs the right Python version and the dependencies into a local `.venv`.
 
 ```sh
 git clone https://github.com/deuvarney/Asteroids_Python.git
 cd Asteroids_Python
-python -m venv venv
-source venv/bin/activate          # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-python main.py
+uv run python main.py
 ```
 
 ## Web build and deployment
 To build the browser version:
 
 ```sh
-python -m pygbag --build main.py
+uv run python -m pygbag --build main.py
 ```
 
 The output is in `build/web`. To publish it to GitHub Pages, run the `pygbag_build` workflow from the Actions tab.
