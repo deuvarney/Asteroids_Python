@@ -1,4 +1,3 @@
-
 import math
 from pygame import transform
 
@@ -6,7 +5,8 @@ from constants import COORDINATE
 
 # helper functions to handle 2d transformations
 
-def angle_to_vector(angle: int, radius_offset: int = 1, starting_position: COORDINATE = [0,0]):
+
+def angle_to_vector(angle: int, radius_offset: int = 1, starting_position: COORDINATE = [0, 0]):
     """
     Converts an angle in degrees to a 2D unit vector.
 
@@ -20,12 +20,12 @@ def angle_to_vector(angle: int, radius_offset: int = 1, starting_position: COORD
     """
     sanitized_angle = angle * (math.pi / 180) * -1
     return [
-        starting_position[0] + math.cos(sanitized_angle) * radius_offset, 
-        starting_position[1] + math.sin(sanitized_angle) * radius_offset
-        ]
+        starting_position[0] + math.cos(sanitized_angle) * radius_offset,
+        starting_position[1] + math.sin(sanitized_angle) * radius_offset,
+    ]
+
 
 def dist(p, q):
-    
     """
     Computes the Euclidean distance between two points.
 
@@ -38,12 +38,13 @@ def dist(p, q):
     """
     return math.sqrt((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2)
 
+
 def rot_center(image, angle):
     """
     Rotates an image around its center.
 
     This function takes an image and an angle, rotates the image by the given angle,
-    and returns the rotated image while ensuring that the rotation is performed 
+    and returns the rotated image while ensuring that the rotation is performed
     around the center of the image.
 
     Args:

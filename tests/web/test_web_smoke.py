@@ -45,9 +45,7 @@ def splash_pixels(page, path):
     page.screenshot(path=path)
     image = pygame.image.load(str(path))
     return sum(
-        min(image.get_at((x, y))[:3]) > 200
-        for x in range(220, 580, 2)
-        for y in range(245, 350, 2)
+        min(image.get_at((x, y))[:3]) > 200 for x in range(220, 580, 2) for y in range(245, 350, 2)
     )
 
 

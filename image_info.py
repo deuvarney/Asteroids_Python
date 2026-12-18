@@ -1,19 +1,20 @@
 from constants import COORDINATE, SIZE
 
+
 class ImageInfo:
     """
     Class that stores metadata about an image, including its center coordinates,
     size, radius, lifespan, and whether it is animated or not.
     """
 
-    def __init__(self, center: COORDINATE, size: SIZE, radius = 0, lifespan = None, animated = False):
+    def __init__(self, center: COORDINATE, size: SIZE, radius=0, lifespan=None, animated=False):
         self.center = center
         self.size = size
         self.radius = radius
         if lifespan:
             self.lifespan = lifespan
         else:
-            self.lifespan = float('inf')
+            self.lifespan = float("inf")
         self.animated = animated
 
     def get_center(self) -> COORDINATE:

@@ -15,11 +15,12 @@ screen = pygame.display.set_mode((WIDTH, HEIGHT), 0, 32)
 
 from assets import *
 
+
 class AsteroidsGame:
     def __init__(self):
         self.screen: Surface = screen
         self.clock = pygame.time.Clock()
-        
+
         # Game state variables
         self.score = INITIAL_SCORE
         self.lives = INITIAL_LIVES
@@ -30,16 +31,23 @@ class AsteroidsGame:
         # Display timers
         self.time = 0
         self.wtime = 0
-        
+
         # Load assets
         pygame.mixer.music.load(soundtrack_path)
 
-        ship_position = [int(WIDTH * .5), int(HEIGHT * .5)]
+        ship_position = [int(WIDTH * 0.5), int(HEIGHT * 0.5)]
         ship_velocity = [0.0, 0.0]
         ship_angle = 0
-        
+
         # Initialize ship and groups
-        self.my_ship = Ship(ship_position, ship_velocity, ship_angle, ship_image_inactive, ship_image_active, ship_info)
+        self.my_ship = Ship(
+            ship_position,
+            ship_velocity,
+            ship_angle,
+            ship_image_inactive,
+            ship_image_active,
+            ship_info,
+        )
         self.rock_group: set[Sprite] = set()
         self.missile_group: set[Sprite] = set()
         self.explosion_group: set[Sprite] = set()
@@ -53,7 +61,17 @@ class AsteroidsGame:
             self.my_ship.set_thrust(True, ship_thrust_sound)
         elif event.key == pygame.K_SPACE:
             missile_details = self.my_ship.shoot(missile_info)
-            self.missile_group.add(Sprite(missile_details.position, missile_details.velocity, missile_details.angle, missile_details.angle_velocity, missile_image, missile_info, missile_sound))
+            self.missile_group.add(
+                Sprite(
+                    missile_details.position,
+                    missile_details.velocity,
+                    missile_details.angle,
+                    missile_details.angle_velocity,
+                    missile_image,
+                    missile_info,
+                    missile_sound,
+                )
+            )
 
     def handle_keyup(self, event):
         if event.key == pygame.K_LEFT:
@@ -87,13 +105,11 @@ class AsteroidsGame:
         if self.group_collide(self.rock_group, self.my_ship):
             self.lives -= 1
 
-        
-
         if self.lives == 0 and self.started:
             self.started = False
             self.rock_group = set()
             pygame.mixer.music.fadeout(SOUNDTRACK_FADE_OUT_TIME)
-        
+
         self.score += self.rock_missile_group_collide()
 
         # pygame.time.set_timer is not available in the browser, so count frames.
@@ -104,18 +120,17 @@ class AsteroidsGame:
                 self.asteroid_spawner()
 
     def draw(self):
-        
-        self.screen.blit(nebula_image, (0, 0)) 
-        self.screen.blit(debris_image, (self.wtime - WIDTH, 0)) # Debris offset image
-        self.screen.blit(debris_image, (self.wtime, 0)) # Debris image
+
+        self.screen.blit(nebula_image, (0, 0))
+        self.screen.blit(debris_image, (self.wtime - WIDTH, 0))  # Debris offset image
+        self.screen.blit(debris_image, (self.wtime, 0))  # Debris image
 
         text = pygame.font.SysFont("arial", 22)
-        self.screen.blit(text.render('Lives', True, (255, 255, 255)), (50, 50))
+        self.screen.blit(text.render("Lives", True, (255, 255, 255)), (50, 50))
         self.screen.blit(text.render("Score", True, (255, 255, 255)), (680, 50))
         self.screen.blit(text.render(str(self.lives), True, (255, 255, 255)), (50, 80))
         self.screen.blit(text.render(str(self.score), True, (255, 255, 255)), (680, 80))
 
-        
         self.screen.blit(*self.my_ship.draw())
 
         self.process_sprite_group(self.rock_group)
@@ -123,10 +138,13 @@ class AsteroidsGame:
         self.process_sprite_group(self.explosion_group)
 
         if not self.started:
-            self.screen.blit(splash_image,
-                            ((WIDTH - splash_info.get_size()[0]) * .5,
-                             (HEIGHT - splash_info.get_size()[1]) * .5))
-
+            self.screen.blit(
+                splash_image,
+                (
+                    (WIDTH - splash_info.get_size()[0]) * 0.5,
+                    (HEIGHT - splash_info.get_size()[1]) * 0.5,
+                ),
+            )
 
     def process_sprite_group(self, the_set: set[Sprite]):
         for the_object in the_set.copy():
@@ -139,10 +157,17 @@ class AsteroidsGame:
             rock_pos = [random.randrange(0, WIDTH), random.randrange(0, HEIGHT)]
             rock_vel = [
                 random.random() * ASTEROID_VELOCITY_MULTIPLIER - ASTEROID_VELOCITY_ADJUSTMENT,
-                random.random() * ASTEROID_VELOCITY_MULTIPLIER - ASTEROID_VELOCITY_ADJUSTMENT
+                random.random() * ASTEROID_VELOCITY_MULTIPLIER - ASTEROID_VELOCITY_ADJUSTMENT,
             ]
             rock_acc_vel = random.random() * ASTEROID_ACC_MULTIPLIER - ASTEROID_ACC_ADJUSTMENT
-            new_rock = Sprite(rock_pos, rock_vel, 0, rock_acc_vel, asteroid_image.subsurface((0, 0, *asteroid_image.get_size())), asteroid_info)
+            new_rock = Sprite(
+                rock_pos,
+                rock_vel,
+                0,
+                rock_acc_vel,
+                asteroid_image.subsurface((0, 0, *asteroid_image.get_size())),
+                asteroid_info,
+            )
             if dist(new_rock.pos, self.my_ship.pos) > ASTEROID_SPAWN_MIN_DISTANCE:
                 self.rock_group.add(new_rock)
 
@@ -150,8 +175,21 @@ class AsteroidsGame:
         for obj in set(group):
             if obj.collide(other_object):
                 group.discard(obj)
-                centered_explosion_pos = [other_object.pos_center[0] - explosion_info.get_center()[0], other_object.pos_center[1] - explosion_info.get_center()[1]]
-                self.explosion_group.add(Sprite(centered_explosion_pos, other_object.vel, 0, 0, explosion_image, explosion_info, explosion_sound))
+                centered_explosion_pos = [
+                    other_object.pos_center[0] - explosion_info.get_center()[0],
+                    other_object.pos_center[1] - explosion_info.get_center()[1],
+                ]
+                self.explosion_group.add(
+                    Sprite(
+                        centered_explosion_pos,
+                        other_object.vel,
+                        0,
+                        0,
+                        explosion_image,
+                        explosion_info,
+                        explosion_sound,
+                    )
+                )
                 return True
         return False
 
@@ -183,6 +221,7 @@ class AsteroidsGame:
             pygame.display.update()
 
             await asyncio.sleep(0)
+
 
 if __name__ == "__main__":
     game = AsteroidsGame()

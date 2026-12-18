@@ -17,10 +17,12 @@ class Sprite_Pos_Details:
         angle (int, optional): The angle of the sprite in degrees. Defaults to 0.
         angle_velocity (int, optional): The angle velocity of the sprite in degrees per frame. Defaults to 0.
     """
+
     position: COORDINATE
     velocity: VELOCITY
     angle: int = 0
     angle_velocity: int = 0
+
 
 class Sprite_Image_Pos(NamedTuple):
     """
@@ -30,8 +32,10 @@ class Sprite_Image_Pos(NamedTuple):
         image (Surface): The image associated with the sprite.
         position (COORDINATE): The position coordinates of the sprite.
     """
+
     image: Surface
     position: COORDINATE
+
 
 class Sprite:
     """
@@ -48,9 +52,19 @@ class Sprite:
         sound (Optional[mixer.Sound]): An optional sound to play when the sprite is initialized.
     """
 
-    def __init__(self, pos: COORDINATE, vel: VELOCITY, ang: int, ang_vel: int, image: Surface, info: ImageInfo, sound: Optional[mixer.Sound] = None, angle_vel_multi: int = 10):
-        self.pos = [pos[0],pos[1]]
-        self.vel = [vel[0],vel[1]]
+    def __init__(
+        self,
+        pos: COORDINATE,
+        vel: VELOCITY,
+        ang: int,
+        ang_vel: int,
+        image: Surface,
+        info: ImageInfo,
+        sound: Optional[mixer.Sound] = None,
+        angle_vel_multi: int = 10,
+    ):
+        self.pos = [pos[0], pos[1]]
+        self.vel = [vel[0], vel[1]]
         self.angle = ang
         self.angle_vel = ang_vel
         self.angle_velocity_multiplier = angle_vel_multi
@@ -87,7 +101,9 @@ class Sprite:
             Sprite_Image_Pos: A NamedTuple containing the image and position of the sprite.
         """
         if self.animated:
-            image_part = self.original_image.subsurface((self.age * (self.image_size[0]), 0, self.image_size[0], self.image_size[1]))
+            image_part = self.original_image.subsurface(
+                (self.age * (self.image_size[0]), 0, self.image_size[0], self.image_size[1])
+            )
             if self.angle:
                 image_part = rot_center(image_part, self.angle)
             return Sprite_Image_Pos(image_part, self.pos)
@@ -95,7 +111,7 @@ class Sprite:
             if self.angle:
                 self.image = rot_center(self.original_image, self.angle)
             return Sprite_Image_Pos(self.image, self.pos)
-            
+
     def update(self) -> bool:
         """
         Updates the sprite's position and angle.
@@ -104,19 +120,18 @@ class Sprite:
             bool: True if the sprite's lifespan has expired, False otherwise.
         """
         # update angle
-        self.angle = (self.angle +  round(self.angle_vel * self.angle_velocity_multiplier)) % 360
-        
+        self.angle = (self.angle + round(self.angle_vel * self.angle_velocity_multiplier)) % 360
+
         # update position
         self.pos[0] = (self.pos[0] + self.vel[0]) % WIDTH
         self.pos[1] = (self.pos[1] + self.vel[1]) % HEIGHT
-            
-        
+
         self.age += 1
         if self.age >= self.lifespan:
             return True
         return False
-    
-    def collide(self, other_object: 'Sprite') -> bool:
+
+    def collide(self, other_object: "Sprite") -> bool:
         """
         Checks if the sprite has collided with another object.
 
@@ -129,7 +144,7 @@ class Sprite:
         if dist(self.pos_center, other_object.pos_center) <= self.radius + other_object.radius:
             return True
         return False
-    
+
     @property
     def pos_center(self) -> COORDINATE:
         """

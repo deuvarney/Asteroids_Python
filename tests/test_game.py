@@ -56,9 +56,7 @@ def test_losing_the_last_life_ends_the_game(game):
 
 def test_missiles_expire(game):
     start(game)
-    game.missile_group.add(
-        Sprite([0, 0], [1, 0], 0, 0, main.missile_image, main.missile_info)
-    )
+    game.missile_group.add(Sprite([0, 0], [1, 0], 0, 0, main.missile_image, main.missile_info))
     step(game, main.missile_info.get_lifespan())
     assert not game.missile_group
 

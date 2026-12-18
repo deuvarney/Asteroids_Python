@@ -3,13 +3,12 @@ from image_info import ImageInfo
 from constants import WIDTH, HEIGHT
 
 # art assets created by Kim Lathrop, may be freely re-used in non-commercial projects, please credit Kim
-    
+
 # debris images - debris1_brown.png, debris2_brown.png, debris3_brown.png, debris4_brown.png
 #                 debris1_blue.png, debris2_blue.png, debris3_blue.png, debris4_blue.png, debris_blend.png
 debris_info = ImageInfo([320, 240], [640, 480])
 debris_image = pygame.image.load("images/debris2_blue.png").convert_alpha()
 debris_image = pygame.transform.scale(debris_image, (WIDTH, HEIGHT))
-
 
 
 # nebula images - nebula_brown.png, nebula_blue.f2013.png
@@ -28,7 +27,7 @@ ship_image_active = ship_image.subsurface((ship_info.get_size()[0], 0, *ship_inf
 
 
 # missile image - shot1.png, shot2.png, shot3.png
-missile_info = ImageInfo([5,5], [10, 10], 3, 75)
+missile_info = ImageInfo([5, 5], [10, 10], 3, 75)
 missile_image = pygame.image.load("images/shot2.png").convert_alpha()
 
 # asteroid images - asteroid_blue.png, asteroid_brown.png, asteroid_blend.png
@@ -42,12 +41,12 @@ explosion_image = pygame.image.load("images/explosion_alpha.png").convert_alpha(
 # sound assets purchased from sounddogs.com, please do not redistribute
 # .ogg versions of sounds are also available, just replace .mp3 by .ogg
 
-#SOUNDS
+# SOUNDS
 
 # pygame.mixer.music.load("sound/soundtrack.mp3")
-soundtrack_path="sound/soundtrack.ogg"
+soundtrack_path = "sound/soundtrack.ogg"
 
 missile_sound = pygame.mixer.Sound("sound/missile_sound.ogg")
-missile_sound.set_volume(.5)
+missile_sound.set_volume(0.5)
 ship_thrust_sound = pygame.mixer.Sound("sound/thrust.ogg")
 explosion_sound = pygame.mixer.Sound("sound/explosion.ogg")

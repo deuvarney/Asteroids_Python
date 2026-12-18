@@ -4,6 +4,7 @@ from constants import *
 from utils import angle_to_vector
 from sprite import Sprite_Image_Pos, Sprite_Pos_Details, Sprite
 
+
 class Ship(Sprite):
     """
     A class representing the ship object in the game.
@@ -11,7 +12,16 @@ class Ship(Sprite):
     This class extends the Sprite class and provides additional
     methods for updating the ship's position and shooting missiles.
     """
-    def __init__(self, pos: COORDINATE, vel: VELOCITY, angle: int, image: Surface, image_active: Surface, info: ImageInfo):
+
+    def __init__(
+        self,
+        pos: COORDINATE,
+        vel: VELOCITY,
+        angle: int,
+        image: Surface,
+        image_active: Surface,
+        info: ImageInfo,
+    ):
         """
         Initializes an instance of the Ship class.
 
@@ -31,7 +41,7 @@ class Ship(Sprite):
         self.thrust = False
         self.image_active_orig = image_active
         self.force_redraw = False
-    
+
     def draw(self) -> Sprite_Image_Pos:
         """
         Draws the ship on the screen.
@@ -50,7 +60,7 @@ class Ship(Sprite):
             if self.force_redraw:
                 self.force_redraw = False
         return Sprite_Image_Pos(self.image, self.pos)
-    
+
     def update(self) -> bool:
         """
         Updates the ship's position and velocity.
@@ -68,7 +78,7 @@ class Ship(Sprite):
             acc = angle_to_vector(self.angle)
             self.vel[0] += acc[0] * SHIP_THRUST_MULTIPLIER
             self.vel[1] += acc[1] * SHIP_THRUST_MULTIPLIER
-            
+
         self.vel[0] *= SHIP_VELOCITY_MULTIPLIER
         self.vel[1] *= SHIP_VELOCITY_MULTIPLIER
         return False
@@ -90,7 +100,7 @@ class Ship(Sprite):
             sound.play(fade_ms=SHIP_THRUST_FADE_IN_TIME)
         else:
             sound.fadeout(SHIP_THRUST_FADE_OUT_TIME)
-       
+
     def increment_angle_vel(self) -> None:
         """
         Increments the ship's angle velocity by 1 degree per frame.
@@ -98,7 +108,7 @@ class Ship(Sprite):
         This method is called when the ship is rotating clockwise.
         """
         self.angle_vel -= SHIP_TURN_SPEED
-        
+
     def decrement_angle_vel(self) -> None:
         """
         Decrements the ship's angle velocity by 1 degree per frame.
@@ -106,7 +116,7 @@ class Ship(Sprite):
         This method is called when the ship is rotating counterclockwise.
         """
         self.angle_vel += SHIP_TURN_SPEED
-        
+
     def shoot(self, missile_info: ImageInfo) -> Sprite_Pos_Details:
         """
         Calculates and returns the position and velocity details for a missile shot from the ship.
@@ -122,20 +132,20 @@ class Ship(Sprite):
         """
         forward = angle_to_vector(self.angle)
         centered_x, centered_y = self.pos_center
-        
-        centered_missile_pos = [centered_x - (missile_info.center[0]),
-                        centered_y - (missile_info.center[1]) ]
-        
+
+        centered_missile_pos = [
+            centered_x - (missile_info.center[0]),
+            centered_y - (missile_info.center[1]),
+        ]
+
         adjusted_missile_pos = angle_to_vector(
-            self.angle, 
-            int(self.image_size[0] * .5), 
-            centered_missile_pos
+            self.angle, int(self.image_size[0] * 0.5), centered_missile_pos
         )
 
         missile_vel = [
             self.vel[0] + MISSILE_SPEED * forward[0],
-            self.vel[1] + MISSILE_SPEED * forward[1]
-            ]
-        return Sprite_Pos_Details(position=adjusted_missile_pos, velocity=missile_vel, angle=self.angle, angle_velocity=0)
-    
-   
+            self.vel[1] + MISSILE_SPEED * forward[1],
+        ]
+        return Sprite_Pos_Details(
+            position=adjusted_missile_pos, velocity=missile_vel, angle=self.angle, angle_velocity=0
+        )
