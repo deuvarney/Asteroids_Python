@@ -46,11 +46,13 @@ An upgrade is kept for the rest of the run. `arrow`, `crescent` and `classic` ar
 
 **Scoring.** Large 10, medium 20, small 40, plus 100 times the level number for clearing it (built). An extra life every 5,000 points (#35).
 
-**Weapons (#12) and power-ups (#11).** Destroying a small asteroid sometimes drops a pickup, which drifts for 8 seconds. Weapon pickups last 10 seconds, then the ship returns to its tier's gun.
+**Weapons (#12) and power-ups (#11).** Destroying a small asteroid sometimes drops a pickup, which drifts for 8 seconds. Weapon pickups last 10 seconds, then the ship returns to its tier's gun. Rapid fire is one of them: while it lasts, holding Space keeps firing. Homing missiles and nukes follow later (#40).
 
 **Attack ships (#26).** From level 4, ships that move across the screen and shoot at the player.
 
 **Armored rocks (#38).** Some rocks take several shots, and look more cracked after each one.
+
+**Level looks (#41).** Switch background, debris, asteroid, explosion and shot art between levels, using the variants already in `src/assets/images`.
 
 ## Order of work
 
@@ -60,7 +62,7 @@ Each step leaves the game playable. Shot tuning (#32, #30), levels (#10, #23, #3
 2. **Weapons, upgrades, then power-ups:** #12, #37, #11
 3. **New threats:** #26 attack ships, #38 armored rocks
 4. **Rewards:** #35 extra lives
-5. **Look and feel:** #6, #14, #15
+5. **Look and feel:** #41, #6, #14, #15
 6. **Later:** #39 tutorial, #9 gamepad, #24 touch controls, #25 sound settings
 7. **Experiment:** #7 moving beyond pygame
 
