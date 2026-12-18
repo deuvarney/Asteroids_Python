@@ -2,8 +2,10 @@
 
 from dataclasses import dataclass
 
-# Large asteroids in a level: one more every second level, up to the maximum.
-FIRST_LEVEL_ASTEROIDS = 3
+# For each early level: how many large asteroids, and how many times they break apart.
+# 0: destroyed outright. 1: into two medium. 2: medium ones also break into two small.
+EARLY_LEVELS = ((4, 0), (5, 0), (6, 0), (4, 1), (5, 1), (4, 2))
+# After the table, one more large asteroid every second level, up to the maximum.
 MAX_LEVEL_ASTEROIDS = 8
 # Asteroids get this much faster each level, up to the maximum.
 SPEED_PER_LEVEL = 0.15
@@ -34,6 +36,7 @@ class Level:
     number: int
     asteroids: int
     speed: float
+    splits: int
 
     @property
     def bonus(self) -> int:
@@ -41,8 +44,11 @@ class Level:
 
 
 def level(number: int) -> Level:
-    return Level(
-        number,
-        asteroids=min(MAX_LEVEL_ASTEROIDS, FIRST_LEVEL_ASTEROIDS + number // 2),
-        speed=min(MAX_LEVEL_SPEED, 1 + SPEED_PER_LEVEL * (number - 1)),
-    )
+    if number <= len(EARLY_LEVELS):
+        asteroids, splits = EARLY_LEVELS[number - 1]
+    else:
+        last_asteroids, splits = EARLY_LEVELS[-1]
+        extra = (number - len(EARLY_LEVELS)) // 2
+        asteroids = min(MAX_LEVEL_ASTEROIDS, last_asteroids + extra)
+    speed = min(MAX_LEVEL_SPEED, 1 + SPEED_PER_LEVEL * (number - 1))
+    return Level(number, asteroids, speed, splits)

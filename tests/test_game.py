@@ -67,6 +67,7 @@ def shoot(game, center):
 @pytest.mark.parametrize("size", SIZES)
 def test_a_shot_scores_by_size_and_breaks_the_rock(game, size):
     start(game)
+    game.level = level(6)  # A level where asteroids break all the way down.
     add_rock(game, (100, 100), size)
     shoot(game, (100, 100))
     step(game)
@@ -140,7 +141,7 @@ def test_a_level_starts_with_a_banner_then_its_asteroids(game):
     step(game, LEVEL_BANNER_STEPS - 1)
     assert not game.rock_group
     step(game)
-    assert sizes(game) == ["large"] * 3
+    assert sizes(game) == ["large"] * 4
     for rock in game.rock_group:
         distance = wrapped_dist(rock.pos_center, game.my_ship.pos_center)
         assert distance >= ASTEROID_SPAWN_MIN_DISTANCE - 0.001
@@ -158,21 +159,24 @@ def test_clearing_a_level_pays_a_bonus_and_starts_the_next(game):
 
 
 def test_levels_get_harder_up_to_a_limit():
-    assert [level(n).asteroids for n in (1, 2, 3)] == [3, 4, 4]
+    assert [level(n).asteroids for n in (1, 2, 3)] == [4, 5, 6]
+    assert [level(n).splits for n in range(1, 8)] == [0, 0, 0, 1, 1, 2, 2]
     assert level(1).speed < level(2).speed < level(3).speed
     assert level(100).asteroids == MAX_LEVEL_ASTEROIDS
     assert level(100).speed == MAX_LEVEL_SPEED
 
 
-def test_a_whole_large_asteroid_takes_seven_shots(game):
+@pytest.mark.parametrize("number, shots_needed", [(1, 1), (3, 1), (4, 3), (6, 7)])
+def test_asteroids_break_apart_only_from_later_levels(game, number, shots_needed):
     start(game)
+    game.level = level(number)
     add_rock(game, (100, 100))
     shots = 0
     while game.rock_group:
         shoot(game, next(iter(game.rock_group)).pos_center)
         step(game)
         shots += 1
-    assert shots == 7
+    assert shots == shots_needed
 
 
 @pytest.mark.parametrize("fps", [20, 30, 60, 144])

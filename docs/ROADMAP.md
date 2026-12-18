@@ -9,22 +9,23 @@ Built:
 - A level is a fixed set of asteroids. It ends when all of them and their pieces are destroyed.
 - A "LEVEL N" banner shows for about two seconds, then the next set appears away from the ship.
 - The run is endless. It ends when the lives run out, and the high score table records the score and level.
-- Large asteroids break into two medium ones, and each of those into two small ones: seven hits in all. Smaller pieces move faster.
+- Asteroids are destroyed outright at first. From level 4 large ones break into two medium ones, and from level 6 those break into two small ones. Smaller pieces move faster.
 - About 2 seconds of safety after losing a life and when a level's asteroids appear.
 - Missiles have a short range and don't wrap around the screen.
 
 ## Difficulty
 
-All numbers are starting values, to be tuned by playing (#36). Levels get more and faster asteroids today. The last column is what later work adds.
+All numbers are starting values, to be tuned by playing (#36). The last column is what later work adds.
 
-| Level | Large asteroids | Speed | To be added |
-|---|---|---|---|
-| 1 | 3 | 1.0x | |
-| 2 | 4 | 1.15x | Shield (#13) |
-| 3 | 4 | 1.3x | Spread shot power-up (#11, #12) |
-| 4 | 5 | 1.45x | Attack ships (#26), rapid fire and extra life power-ups |
-| 5 | 5 | 1.6x | Armored rocks (#38) |
-| 6 and up | one more every 2 levels, at most 8 | 0.15x more each level, at most 2.0x | More attack ships and armored rocks |
+| Level | Large asteroids | Speed | Breaking apart | To be added |
+|---|---|---|---|---|
+| 1 | 4 | 1.0x | no | |
+| 2 | 5 | 1.15x | no | Shield (#13) |
+| 3 | 6 | 1.3x | no | Spread shot power-up (#11, #12) |
+| 4 | 4 | 1.45x | into medium | Attack ships (#26), rapid fire and extra life power-ups |
+| 5 | 5 | 1.6x | into medium | Armored rocks (#38) |
+| 6 | 4 | 1.75x | into medium, then small | |
+| 7 and up | one more every 2 levels, at most 8 | 0.15x more each level, at most 2.0x | into medium, then small | More attack ships and armored rocks |
 
 Each level introduces one thing, so the player has time to learn it.
 

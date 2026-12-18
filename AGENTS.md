@@ -11,6 +11,7 @@ Run commands from the repository root. They need [uv](https://docs.astral.sh/uv/
 ```sh
 uv sync                                  # create .venv from uv.lock
 uv run python src/main.py                # desktop game
+uv run python src/main.py --level 4      # developer mode, starting at level 4
 uv run ruff check . && uv run ruff format .
 uv run pytest                            # unit and end-to-end tests, headless
 uv run --group web pytest -m web         # web smoke test, needs network
@@ -31,6 +32,7 @@ Before committing, run Ruff and the tests. Run the web test after changing the m
 | `src/main.py` | Entry point for desktop and web |
 | `src/asteroids/game.py` | `AsteroidsGame`: states, input, update, levels, collisions, drawing, main loop |
 | `src/asteroids/levels.py` | Level rules and asteroid sizes |
+| `src/asteroids/dev.py` | Developer mode options |
 | `src/asteroids/entities/` | `Sprite` base class, `Ship` and `Asteroid` |
 | `src/asteroids/assets.py` | `load_assets()`: images, sounds and font path |
 | `src/asteroids/scores.py` | High score table: a file on desktop, `localStorage` on web |
@@ -51,6 +53,9 @@ Before committing, run Ruff and the tests. Run the web test after changing the m
 - Movement, friction, lifespans and timers are counted in steps.
 - Turning and thrust come from `held_keys` on each step, so a missed key event can't leave the ship turning.
 - A level starts with a banner; its asteroids spawn when the banner ends. It is cleared when `rock_group` empties.
+
+### Developer mode
+`--level N` or `--dev` on desktop, `?level=N` or `?dev` on the web (`dev.py`). On the title screen Up and Down pick the starting level. In play, N and B change level and I toggles invincibility. Scores are not saved.
 
 ### Sprites
 - `Sprite.pos` is the top-left corner. Use `pos_center` for geometry, and `wrapped_dist` since the screen wraps.

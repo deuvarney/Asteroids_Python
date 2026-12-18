@@ -31,10 +31,11 @@ from asteroids.constants import (
     STEP_MS,
     WIDTH,
 )
+from asteroids.dev import DevOptions, clamp_level
 from asteroids.entities.asteroid import Asteroid
 from asteroids.entities.ship import Ship
 from asteroids.entities.sprite import Sprite
-from asteroids.levels import BREAKS_INTO, LARGE, AsteroidSize, level
+from asteroids.levels import BREAKS_INTO, LARGE, SIZES, AsteroidSize, level
 from asteroids.scores import INITIALS_LENGTH, Entry, Scoreboard, default_storage
 from asteroids.utils import wrapped_dist
 
@@ -53,8 +54,11 @@ class State(Enum):
 
 
 class AsteroidsGame:
-    def __init__(self, scoreboard: Scoreboard | None = None):
+    def __init__(self, scoreboard: Scoreboard | None = None, dev: DevOptions | None = None):
         pygame.init()
+        self.dev = dev or DevOptions()
+        self.first_level = self.dev.start_level
+        self.invincible = False
         self.screen: Surface = pygame.display.set_mode((WIDTH, HEIGHT), 0, 32)
         self.assets = load_assets()
         self.clock = pygame.time.Clock()
@@ -116,13 +120,27 @@ class AsteroidsGame:
         self.reset()
         self.new_entry = self.last_entry = None
         self.state = State.PLAYING
-        self.start_level(1)
+        self.start_level(self.first_level)
         pygame.mixer.music.play(loops=-1, fade_ms=SOUNDTRACK_FADE_IN_TIME)
 
     def start_level(self, number: int):
         """Show the level banner. Its asteroids appear when the banner goes away."""
         self.level = level(number)
         self.banner_steps = LEVEL_BANNER_STEPS
+
+    def handle_dev_key(self, key: int):
+        """
+        On the title screen, Up and Down pick the starting level. During play, N and B
+        jump forwards and back a level, and I stops the ship being hit.
+        """
+        if self.state is State.TITLE and key in (pygame.K_UP, pygame.K_DOWN):
+            self.first_level = clamp_level(self.first_level + (1 if key == pygame.K_UP else -1))
+        elif self.state is State.PLAYING and key in (pygame.K_n, pygame.K_b):
+            self.rock_group.clear()
+            self.missile_group.clear()
+            self.start_level(clamp_level(self.level.number + (1 if key == pygame.K_n else -1)))
+        elif self.state is State.PLAYING and key == pygame.K_i:
+            self.invincible = not self.invincible
 
     def spawn_wave(self):
         for _ in range(self.level.asteroids):
@@ -150,10 +168,11 @@ class AsteroidsGame:
         )
 
     def break_asteroid(self, rock: Asteroid):
-        """Remove an asteroid, leaving two smaller ones unless it was the smallest."""
+        """Remove an asteroid, leaving two smaller ones if this level breaks them apart."""
         self.rock_group.discard(rock)
         smaller = BREAKS_INTO[rock.size]
-        if smaller is None:
+        # Early levels don't break asteroids apart, or only break them once.
+        if smaller is None or SIZES.index(rock.size) >= self.level.splits:
             return
         heading = math.atan2(rock.vel[1], rock.vel[0])
         # The pieces fly apart, one to each side of the old heading.
@@ -168,7 +187,10 @@ class AsteroidsGame:
         self.my_ship.set_thrust(False, self.assets.ship_thrust_sound)
         pygame.mixer.music.fadeout(SOUNDTRACK_FADE_OUT_TIME)
         # Saved straight away, so closing the game can't lose it.
-        self.new_entry = self.last_entry = self.scoreboard.add(self.score, self.level.number)
+        # Developer mode can skip levels, so its scores don't count.
+        if not self.dev.enabled:
+            entry = self.scoreboard.add(self.score, self.level.number)
+            self.new_entry = self.last_entry = entry
 
     def type_initials(self, key: int):
         entry = self.new_entry
@@ -205,6 +227,8 @@ class AsteroidsGame:
 
         if self.state is State.TITLE and event.key in (pygame.K_LEFT, pygame.K_RIGHT):
             self.choose_ship(1 if event.key == pygame.K_RIGHT else -1)
+        if self.dev.enabled:
+            self.handle_dev_key(event.key)
 
         # Turning and thrust are read from the held keys on each step.
         self.held_keys.add(event.key)
@@ -278,7 +302,7 @@ class AsteroidsGame:
 
         if self.invulnerable_steps:
             self.invulnerable_steps -= 1
-        elif self.check_ship_hit():
+        elif not self.invincible and self.check_ship_hit():
             return
         self.check_missile_hits()
         self.update_level()
@@ -359,6 +383,19 @@ class AsteroidsGame:
             self.draw_message("PAUSED", "Press P to resume")
         elif self.state is State.GAME_OVER:
             self.draw_game_over()
+
+        if self.dev.enabled:
+            self.draw_dev_info()
+
+    def draw_dev_info(self):
+        if self.state is State.TITLE:
+            line = f"DEV  start at level {self.first_level}  (Up / Down)"
+            self.draw_centered(self.small_font, line, 118, HIGHLIGHT)
+            self.draw_centered(self.small_font, "Scores are not saved", 136, HIGHLIGHT)
+        elif self.state is State.PLAYING:
+            safe = "on" if self.invincible else "off"
+            line = f"DEV  N / B: change level    I: invincible {safe}"
+            self.draw_centered(self.small_font, line, HEIGHT - 20, HIGHLIGHT)
 
     def draw_hud(self):
         """Lives, score and level, drawn over the sprites."""

@@ -6,7 +6,7 @@ A Python implementation of the classic Asteroids game, built with pygame.
 ## Features
 * A ship that rotates, thrusts and drifts, in [six designs](docs/ships.png)
 * Levels with more and faster asteroids as you go
-* Asteroids that break into smaller, quicker pieces
+* From level 4, asteroids that break into smaller, quicker pieces
 * A brief moment of safety after you're hit
 * A high score table, saved on your computer or in your browser
 * Music and sound effects
@@ -26,7 +26,7 @@ Planned work is tracked in the [issues](https://github.com/deuvarney/Asteroids_P
 | Leave the game over screen | Click or Enter |
 
 ## How to play
-Destroy every asteroid to clear a level. Large ones break into two medium ones, and those into two small ones.
+Destroy every asteroid to clear a level. From level 4 large ones break into two medium ones, and from level 6 those break into two small ones.
 
 | Destroying | Points |
 |---|---|
@@ -43,6 +43,15 @@ git clone https://github.com/deuvarney/Asteroids_Python.git
 cd Asteroids_Python
 uv run python src/main.py
 ```
+
+## Developer mode
+To try a level without playing up to it:
+
+```sh
+uv run python src/main.py --level 4
+```
+
+On the web, add `?level=4` to the page address. On the title screen Up and Down change the starting level. During play, N and B go to the next or previous level and I makes the ship invincible. Scores are not saved in this mode.
 
 ## Tests
 ```sh
