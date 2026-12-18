@@ -1,0 +1,36 @@
+name: test
+on:
+  pull_request:
+  push:
+    branches: [dev1]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Ruff
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+    - uses: astral-sh/setup-uv@v10.4.2
+    - run: uv run --locked ruff check .
+    - run: uv run --locked ruff format --check .
+
+  unit:
+    name: Unit and end-to-end tests
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+    - uses: astral-sh/setup-uv@v10.4.2
+    - run: uv run --locked pytest
+
+  web:
+    name: Web build smoke test
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+    - uses: astral-sh/setup-uv@v10.4.2
+    - run: uv run --locked --group web playwright install --with-deps chromium
+    - run: uv run --locked --group web pytest -m web

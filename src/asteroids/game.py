@@ -1,0 +1,628 @@
+import asyncio
+import math
+import random
+from enum import Enum, auto
+
+import pygame
+from pygame import Surface
+
+from asteroids.assets import load_assets
+from asteroids.constants import (
+    ASTEROID_MAX_SPEED,
+    ASTEROID_MAX_SPIN,
+    ASTEROID_MIN_SPEED,
+    ASTEROID_SPAWN_MIN_DISTANCE,
+    BLINK_STEPS,
+    DEBRIS_SCROLL_SPEED,
+    FPS,
+    GAME_TITLE,
+    HEIGHT,
+    INITIAL_LIVES,
+    INITIAL_SCORE,
+    INVULNERABLE_STEPS,
+    LEVEL_BANNER_STEPS,
+    MAX_STEPS_PER_FRAME,
+    SHIELD_FROM_LEVEL,
+    SHIELD_HIT_COST,
+    SHIELD_HIT_GRACE,
+    SHIELD_MAX_CHARGE,
+    SHIELD_MIN_CHARGE,
+    SHIELD_RADIUS,
+    SHIELD_RECHARGE,
+    SHIP_NAMES,
+    SOUNDTRACK_FADE_IN_TIME,
+    SOUNDTRACK_FADE_OUT_TIME,
+    SPLASH_SIZE,
+    START_PROMPT,
+    STEP_JITTER_MS,
+    STEP_MS,
+    WIDTH,
+)
+from asteroids.dev import DevOptions, clamp_level
+from asteroids.entities.asteroid import Asteroid
+from asteroids.entities.ship import Ship
+from asteroids.entities.sprite import Sprite
+from asteroids.levels import BREAKS_INTO, LARGE, SIZES, AsteroidSize, level
+from asteroids.scores import INITIALS_LENGTH, Entry, Scoreboard, default_storage
+from asteroids.utils import wrapped_dist
+
+PAUSE_KEYS = (pygame.K_p, pygame.K_ESCAPE)
+ENTER_KEYS = (pygame.K_RETURN, pygame.K_KP_ENTER)
+WHITE = (255, 255, 255)
+HIGHLIGHT = (255, 215, 80)
+CYAN = (0, 224, 255)
+TITLE_COLOR = (236, 250, 255)
+
+
+class State(Enum):
+    TITLE = auto()
+    PLAYING = auto()
+    PAUSED = auto()
+    GAME_OVER = auto()
+
+
+class AsteroidsGame:
+    def __init__(self, scoreboard: Scoreboard | None = None, dev: DevOptions | None = None):
+        pygame.init()
+        self.dev = dev or DevOptions()
+        self.first_level = self.dev.start_level
+        self.invincible = False
+        self.screen: Surface = pygame.display.set_mode((WIDTH, HEIGHT), 0, 32)
+        self.assets = load_assets()
+        self.clock = pygame.time.Clock()
+        self.font = pygame.font.Font(self.assets.font_path, 18)
+        self.large_font = pygame.font.Font(self.assets.font_path, 44)
+        self.label_font = pygame.font.Font(self.assets.font_path, 22)
+        self.small_font = pygame.font.Font(self.assets.font_path, 13)
+        self.shade = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+        self.shade.fill((0, 0, 0, 150))
+        self.splash_rect = pygame.Rect((0, 0), SPLASH_SIZE)
+        self.splash_rect.center = (WIDTH // 2, HEIGHT // 2)
+        self.splash_panel = self.make_splash_panel()
+        self.ship_name = SHIP_NAMES[0]
+        self.shield_image = self.make_shield_image()
+
+        # Game state variables
+        self.state = State.TITLE
+        self.held_keys: set[int] = set()
+        self.time = 0
+        self.wtime = 0
+        self.unsimulated_ms = 0.0
+
+        pygame.mixer.music.load(self.assets.soundtrack_path)
+        self.scoreboard = scoreboard or Scoreboard(default_storage())
+        # The high score just set, while its initials are being typed.
+        self.new_entry: Entry | None = None
+        self.last_entry: Entry | None = None
+        self.reset()
+
+    def reset(self):
+        """Put the ship, sprites and counters back to how a new game starts."""
+        self.score = INITIAL_SCORE
+        self.lives = INITIAL_LIVES
+        self.level = level(1)
+        self.banner_steps = 0
+        self.cleared_bonus = 0
+        self.invulnerable_steps = 0
+        self.shield_charge = SHIELD_MAX_CHARGE
+        self.shield_up = False
+        self.shield_spent = False
+        self.my_ship = self.make_ship()
+        self.rock_group: set[Asteroid] = set()
+        self.missile_group: set[Sprite] = set()
+        self.explosion_group: set[Sprite] = set()
+
+    def make_ship(self) -> Ship:
+        images = self.assets.ship_skins[self.ship_name]
+        return Ship(
+            [int(WIDTH * 0.5), int(HEIGHT * 0.5)],
+            [0.0, 0.0],
+            0,
+            images.idle,
+            images.thrust,
+            self.assets.ship_info,
+        )
+
+    def choose_ship(self, step: int):
+        """Move forwards or backwards through the ship designs."""
+        index = SHIP_NAMES.index(self.ship_name)
+        self.ship_name = SHIP_NAMES[(index + step) % len(SHIP_NAMES)]
+        self.my_ship = self.make_ship()
+
+    def start_game(self):
+        self.reset()
+        self.new_entry = self.last_entry = None
+        self.state = State.PLAYING
+        self.start_level(self.first_level)
+        pygame.mixer.music.play(loops=-1, fade_ms=SOUNDTRACK_FADE_IN_TIME)
+
+    def start_level(self, number: int):
+        """Show the level banner. Its asteroids appear when the banner goes away."""
+        self.level = level(number)
+        self.banner_steps = LEVEL_BANNER_STEPS
+        # Set only when the previous level was actually cleared.
+        self.cleared_bonus = 0
+
+    def handle_dev_key(self, key: int):
+        """
+        On the title screen, Up and Down pick the starting level. During play, N and B
+        jump forwards and back a level, and I stops the ship being hit.
+        """
+        if self.state is State.TITLE and key in (pygame.K_UP, pygame.K_DOWN):
+            self.first_level = clamp_level(self.first_level + (1 if key == pygame.K_UP else -1))
+        elif self.state is State.PLAYING and key in (pygame.K_n, pygame.K_b):
+            self.rock_group.clear()
+            self.missile_group.clear()
+            self.start_level(clamp_level(self.level.number + (1 if key == pygame.K_n else -1)))
+        elif self.state is State.PLAYING and key == pygame.K_i:
+            self.invincible = not self.invincible
+
+    def spawn_wave(self):
+        for _ in range(self.level.asteroids):
+            self.rock_group.add(self.make_asteroid(self.random_safe_position(), LARGE))
+
+    def random_safe_position(self):
+        """A random point away from the ship."""
+        while True:
+            point = (random.uniform(0, WIDTH), random.uniform(0, HEIGHT))
+            if wrapped_dist(point, self.my_ship.pos_center) >= ASTEROID_SPAWN_MIN_DISTANCE:
+                return point
+
+    def make_asteroid(self, center, size: AsteroidSize, direction: float | None = None):
+        if direction is None:
+            direction = random.uniform(0, math.tau)
+        speed = random.uniform(ASTEROID_MIN_SPEED, ASTEROID_MAX_SPEED)
+        speed *= size.speed * self.level.speed
+        return Asteroid(
+            center,
+            [math.cos(direction) * speed, math.sin(direction) * speed],
+            random.uniform(-ASTEROID_MAX_SPIN, ASTEROID_MAX_SPIN),
+            size,
+            self.assets.asteroid_images[size],
+            self.assets.asteroid_infos[size],
+        )
+
+    def break_asteroid(self, rock: Asteroid):
+        """Remove an asteroid, leaving two smaller ones if this level breaks them apart."""
+        self.rock_group.discard(rock)
+        smaller = BREAKS_INTO[rock.size]
+        # Early levels don't break asteroids apart, or only break them once.
+        if smaller is None or SIZES.index(rock.size) >= self.level.splits:
+            return
+        heading = math.atan2(rock.vel[1], rock.vel[0])
+        # The pieces fly apart, one to each side of the old heading.
+        for side in (-1, 1):
+            direction = heading + side * random.uniform(math.pi / 6, math.pi / 2)
+            self.rock_group.add(self.make_asteroid(rock.pos_center, smaller, direction))
+
+    def end_game(self):
+        self.state = State.GAME_OVER
+        self.shield_up = False
+        self.rock_group = set()
+        self.missile_group = set()
+        self.my_ship.set_thrust(False, self.assets.ship_thrust_sound)
+        pygame.mixer.music.fadeout(SOUNDTRACK_FADE_OUT_TIME)
+        # Saved straight away, so closing the game can't lose it.
+        # Developer mode can skip levels, so its scores don't count.
+        if not self.dev.enabled:
+            entry = self.scoreboard.add(self.score, self.level.number)
+            self.new_entry = self.last_entry = entry
+
+    def type_initials(self, key: int):
+        entry = self.new_entry
+        if key in ENTER_KEYS:
+            self.confirm_initials()
+        elif key == pygame.K_BACKSPACE:
+            entry.initials = entry.initials[:-1]
+        elif pygame.K_a <= key <= pygame.K_z or pygame.K_0 <= key <= pygame.K_9:
+            entry.initials = (entry.initials + chr(key).upper())[:INITIALS_LENGTH]
+
+    def confirm_initials(self):
+        self.scoreboard.save()
+        self.new_entry = None
+
+    def toggle_pause(self):
+        if self.state is State.PLAYING:
+            self.state = State.PAUSED
+            pygame.mixer.pause()
+            pygame.mixer.music.pause()
+        elif self.state is State.PAUSED:
+            self.state = State.PLAYING
+            pygame.mixer.unpause()
+            pygame.mixer.music.unpause()
+
+    def handle_focus_lost(self):
+        """Pause when the window is left, so nothing happens while nobody is watching."""
+        # The releases of any keys still held may never arrive.
+        self.held_keys.clear()
+        if self.state is State.PLAYING:
+            self.toggle_pause()
+
+    def handle_keydown(self, event):
+        if self.new_entry:
+            self.type_initials(event.key)
+            return
+        if event.key in PAUSE_KEYS:
+            self.toggle_pause()
+            return
+        if event.key in ENTER_KEYS:
+            if self.state is State.GAME_OVER:
+                self.state = State.TITLE
+            elif self.state is State.TITLE:
+                self.start_game()
+
+        if self.state is State.TITLE and event.key in (pygame.K_LEFT, pygame.K_RIGHT):
+            self.choose_ship(1 if event.key == pygame.K_RIGHT else -1)
+        if self.dev.enabled:
+            self.handle_dev_key(event.key)
+
+        # Turning and thrust are read from the held keys on each step.
+        self.held_keys.add(event.key)
+        if event.key == pygame.K_SPACE and self.state is State.PLAYING:
+            self.fire_missile()
+
+    def handle_keyup(self, event):
+        self.held_keys.discard(event.key)
+
+    def apply_controls(self):
+        turn = (pygame.K_LEFT in self.held_keys) - (pygame.K_RIGHT in self.held_keys)
+        self.my_ship.set_turn(turn)
+        self.my_ship.set_thrust(pygame.K_UP in self.held_keys, self.assets.ship_thrust_sound)
+
+    def fire_missile(self):
+        missile_details = self.my_ship.shoot(self.assets.missile_info)
+        missile = Sprite(
+            missile_details.position,
+            missile_details.velocity,
+            missile_details.angle,
+            missile_details.angle_velocity,
+            self.assets.missile_image,
+            self.assets.missile_info,
+            self.assets.missile_sound,
+            wraps=False,
+        )
+        # The nose of a ship crossing an edge is drawn on the other side, so fire from there.
+        center_x, center_y = missile.pos_center
+        missile.pos[0] += center_x % WIDTH - center_x
+        missile.pos[1] += center_y % HEIGHT - center_y
+        self.missile_group.add(missile)
+
+    def handle_mouseclick(self, pos):
+        if self.new_entry:
+            self.confirm_initials()
+        elif self.state is State.GAME_OVER:
+            self.state = State.TITLE
+        elif self.state is State.TITLE:
+            if self.splash_rect.collidepoint(pos):
+                self.start_game()
+
+    def advance(self, elapsed_ms: float):
+        """Run as many fixed steps as the elapsed time covers."""
+        if abs(elapsed_ms - STEP_MS) <= STEP_JITTER_MS:
+            elapsed_ms = STEP_MS
+        self.unsimulated_ms = min(self.unsimulated_ms + elapsed_ms, STEP_MS * MAX_STEPS_PER_FRAME)
+        # The small allowance covers floating point error.
+        while self.unsimulated_ms >= STEP_MS - 1e-6:
+            self.update()
+            self.unsimulated_ms -= STEP_MS
+
+    def update(self):
+        """Move the game forward by one step."""
+        if self.state is State.PAUSED:
+            return
+
+        self.time += 1
+        # Update display offset for debris based on time and width
+        self.wtime = (self.time * DEBRIS_SCROLL_SPEED) % WIDTH
+
+        self.update_sprite_group(self.rock_group)
+        self.update_sprite_group(self.missile_group)
+        self.update_sprite_group(self.explosion_group)
+
+        if self.state is State.PLAYING:
+            self.update_play()
+
+    def update_play(self):
+        self.apply_controls()
+        self.my_ship.update()
+
+        self.update_shield()
+
+        if self.invulnerable_steps:
+            self.invulnerable_steps -= 1
+        elif self.shield_up:
+            self.check_shield_hit()
+        elif not self.invincible and self.check_ship_hit():
+            return
+        self.check_missile_hits()
+        self.update_level()
+
+    @property
+    def shield_unlocked(self) -> bool:
+        return self.level.number >= SHIELD_FROM_LEVEL
+
+    def update_shield(self):
+        """Raise the shield while Down is held and it has charge, otherwise recharge it."""
+        held = self.shield_unlocked and pygame.K_DOWN in self.held_keys
+        # After running out, the key has to be released before the shield works again.
+        self.shield_spent = held and (self.shield_spent or self.shield_charge <= 0)
+        needed = 1 if self.shield_up else SHIELD_MIN_CHARGE
+        self.shield_up = held and not self.shield_spent and self.shield_charge >= needed
+        if self.shield_up:
+            self.shield_charge -= 1
+        else:
+            self.shield_charge = min(SHIELD_MAX_CHARGE, self.shield_charge + SHIELD_RECHARGE)
+
+    def check_shield_hit(self):
+        """An asteroid hitting the shield breaks, at the cost of some charge."""
+        rock = self.first_collision(self.rock_group, self.my_ship)
+        if rock is None:
+            return
+        self.explode(rock)
+        self.break_asteroid(rock)
+        self.shield_charge = max(0, self.shield_charge - SHIELD_HIT_COST)
+        self.invulnerable_steps = SHIELD_HIT_GRACE
+
+    def check_ship_hit(self) -> bool:
+        """Handle an asteroid hitting the ship. Returns True if that ended the game."""
+        rock = self.first_collision(self.rock_group, self.my_ship)
+        if rock is None:
+            return False
+        self.explode(self.my_ship)
+        self.break_asteroid(rock)
+        self.lives -= 1
+        if self.lives == 0:
+            self.end_game()
+            return True
+        self.invulnerable_steps = INVULNERABLE_STEPS
+        return False
+
+    def check_missile_hits(self):
+        for rock in list(self.rock_group):
+            missile = self.first_collision(self.missile_group, rock)
+            if missile:
+                self.missile_group.discard(missile)
+                self.explode(rock)
+                self.break_asteroid(rock)
+                self.score += rock.size.points
+
+    def update_level(self):
+        # Asteroids are spawned from a step count, as pygame's timers don't work in the browser.
+        if self.banner_steps:
+            self.banner_steps -= 1
+            if not self.banner_steps:
+                self.spawn_wave()
+                self.invulnerable_steps = INVULNERABLE_STEPS
+        elif not self.rock_group:
+            bonus = self.level.bonus
+            self.score += bonus
+            self.start_level(self.level.number + 1)
+            self.cleared_bonus = bonus
+
+    def first_collision(self, group: set, other: Sprite):
+        return next((sprite for sprite in group if sprite.collide(other)), None)
+
+    def explode(self, target: Sprite):
+        info = self.assets.explosion_info
+        position = [target.pos_center[i] - info.get_center()[i] for i in (0, 1)]
+        self.explosion_group.add(
+            Sprite(
+                position,
+                target.vel,
+                0,
+                0,
+                self.assets.explosion_image,
+                info,
+                self.assets.explosion_sound,
+            )
+        )
+
+    def draw(self):
+        self.screen.blit(self.assets.nebula_image, (0, 0))
+        self.screen.blit(self.assets.debris_image, (self.wtime - WIDTH, 0))  # Debris offset image
+        self.screen.blit(self.assets.debris_image, (self.wtime, 0))  # Debris image
+
+        # The shield already shows that the ship is safe, so don't blink inside it.
+        blinked_off = not self.shield_up and (self.invulnerable_steps // BLINK_STEPS) % 2 == 1
+        if self.state in (State.PLAYING, State.PAUSED) and not blinked_off:
+            self.blit_wrapped(*self.my_ship.draw())
+        if self.state in (State.PLAYING, State.PAUSED) and self.shield_up:
+            self.draw_shield()
+
+        self.draw_sprite_group(self.rock_group)
+        self.draw_sprite_group(self.missile_group)
+        self.draw_sprite_group(self.explosion_group)
+        self.draw_hud()
+
+        if self.state is State.PLAYING and self.banner_steps:
+            self.draw_banner()
+
+        if self.state is State.TITLE:
+            self.draw_splash()
+            self.draw_scores(468)
+        elif self.state is State.PAUSED:
+            self.draw_message("PAUSED", "Press P to resume")
+        elif self.state is State.GAME_OVER:
+            self.draw_game_over()
+
+        if self.dev.enabled:
+            self.draw_dev_info()
+
+    def draw_dev_info(self):
+        if self.state is State.TITLE:
+            line = f"DEV  start at level {self.first_level}  (Up / Down)"
+            self.draw_centered(self.small_font, line, 118, HIGHLIGHT)
+            self.draw_centered(self.small_font, "Scores are not saved", 136, HIGHLIGHT)
+        elif self.state is State.PLAYING:
+            safe = "on" if self.invincible else "off"
+            line = f"DEV  N / B: change level    I: invincible {safe}"
+            self.draw_centered(self.small_font, line, HEIGHT - 20, HIGHLIGHT)
+
+    def make_shield_image(self) -> Surface:
+        image = Surface((SHIELD_RADIUS * 2, SHIELD_RADIUS * 2), pygame.SRCALPHA)
+        center = (SHIELD_RADIUS, SHIELD_RADIUS)
+        pygame.draw.circle(image, (*CYAN, 45), center, SHIELD_RADIUS)
+        pygame.draw.circle(image, (*CYAN, 210), center, SHIELD_RADIUS, width=3)
+        return image
+
+    def draw_shield(self):
+        # Flicker as a warning during the last second of charge.
+        if self.shield_charge < FPS and (self.time // 4) % 2:
+            return
+        x, y = self.my_ship.pos_center
+        self.blit_wrapped(self.shield_image, (x - SHIELD_RADIUS, y - SHIELD_RADIUS))
+
+    def draw_shield_meter(self):
+        self.screen.blit(self.small_font.render("Shield", True, WHITE), (50, 112))
+        meter = pygame.Rect(50, 132, 100, 8)
+        filled = meter.copy()
+        filled.width = round(meter.width * self.shield_charge / SHIELD_MAX_CHARGE)
+        ready = self.shield_up or self.shield_charge >= SHIELD_MIN_CHARGE
+        pygame.draw.rect(self.screen, CYAN if ready else (110, 120, 140), filled)
+        pygame.draw.rect(self.screen, WHITE, meter.inflate(4, 4), width=1)
+
+    def draw_hud(self):
+        """Lives, score and level, drawn over the sprites."""
+        self.screen.blit(self.font.render("Lives", True, WHITE), (50, 50))
+        self.screen.blit(self.font.render("Score", True, WHITE), (680, 50))
+        self.screen.blit(self.font.render(str(self.lives), True, WHITE), (50, 80))
+        self.screen.blit(self.font.render(str(self.score), True, WHITE), (680, 80))
+
+        if self.state is not State.TITLE:
+            self.draw_centered(self.font, f"Level {self.level.number}", 60, WHITE)
+            if self.shield_unlocked:
+                self.draw_shield_meter()
+
+    def draw_banner(self):
+        number = self.level.number
+        self.draw_centered(self.large_font, f"LEVEL {number}", 180, TITLE_COLOR)
+        if self.cleared_bonus:
+            self.draw_centered(self.font, f"Level clear  +{self.cleared_bonus}", 225, CYAN)
+        if number == SHIELD_FROM_LEVEL:
+            self.draw_centered(self.font, "Shield online: hold Down", 255, HIGHLIGHT)
+
+    def make_splash_panel(self) -> Surface:
+        """The parts of the title screen that don't change."""
+        panel = Surface(SPLASH_SIZE, pygame.SRCALPHA)
+        area = panel.get_rect()
+        pygame.draw.rect(panel, (8, 12, 30, 200), area, border_radius=20)
+        pygame.draw.rect(panel, (*CYAN, 150), area, width=2, border_radius=20)
+
+        size = 56
+        font = pygame.font.Font(self.assets.font_path, size)
+        while font.size(GAME_TITLE)[0] > area.width - 40 and size > 12:
+            size -= 2
+            font = pygame.font.Font(self.assets.font_path, size)
+        title = font.render(GAME_TITLE, True, TITLE_COLOR)
+        # A soft glow: the title in color, blurred by shrinking and enlarging it.
+        glow = font.render(GAME_TITLE, True, CYAN)
+        padded = Surface((glow.get_width() + 40, glow.get_height() + 40), pygame.SRCALPHA)
+        padded.blit(glow, (20, 20))
+        small = (padded.get_width() // 7, padded.get_height() // 7)
+        glow = pygame.transform.smoothscale(
+            pygame.transform.smoothscale(padded, small), padded.get_size()
+        )
+        center = (area.centerx, 48)
+        panel.blit(glow, glow.get_rect(center=center))
+        panel.blit(title, title.get_rect(center=center))
+
+        hint = "Left / Right: ship    Space: fire    P: pause"
+        text = self.small_font.render(hint, True, (150, 175, 210))
+        panel.blit(text, text.get_rect(center=(area.centerx, area.height - 22)))
+        return panel
+
+    def draw_splash(self):
+        self.screen.blit(self.splash_panel, self.splash_rect)
+        middle = HEIGHT // 2
+        ship = self.assets.ship_skins[self.ship_name].thrust
+        self.screen.blit(ship, ship.get_rect(center=(WIDTH // 2, middle)))
+        self.draw_centered(self.label_font, f"<   {self.ship_name.upper()}   >", middle + 60, CYAN)
+        # The prompt breathes slowly to draw the eye.
+        prompt = self.label_font.render(START_PROMPT, True, TITLE_COLOR)
+        prompt.set_alpha(175 + int(80 * math.sin(self.time / 20)))
+        self.screen.blit(prompt, prompt.get_rect(center=(WIDTH // 2, middle + 100)))
+
+    def draw_game_over(self):
+        if self.new_entry:
+            typed = self.new_entry.initials.ljust(INITIALS_LENGTH, "_")
+            self.draw_message(
+                "NEW HIGH SCORE",
+                f"Score: {self.score}   Level: {self.level.number}",
+                f"Initials: {' '.join(typed)}",
+                "Press Enter to save",
+            )
+        else:
+            reached = f"Score: {self.score}   Level: {self.level.number}"
+            self.draw_message("GAME OVER", reached, "Click or press Enter")
+        self.draw_scores(400)
+
+    def draw_scores(self, top: int):
+        """Draw the high score table, if there is one, starting at the given height."""
+        if not self.scoreboard.entries:
+            return
+        self.draw_centered(self.font, "HIGH SCORES", top, WHITE)
+        for rank, entry in enumerate(self.scoreboard.entries, start=1):
+            color = HIGHLIGHT if entry is self.last_entry else WHITE
+            y = top + 6 + rank * 21
+            initials = entry.initials or "---"
+            columns = (f"{rank}.", initials, str(entry.score), f"L{entry.level}", entry.date)
+            # Fixed column positions, as distances from the middle of the screen.
+            for offset, column in zip((-150, -118, -40, 30, 75), columns, strict=True):
+                text = self.small_font.render(column, True, color)
+                self.screen.blit(text, text.get_rect(midleft=(WIDTH // 2 + offset, y)))
+
+    def draw_centered(self, font: pygame.font.Font, line: str, y: int, color):
+        text = font.render(line, True, color)
+        self.screen.blit(text, text.get_rect(center=(WIDTH // 2, y)))
+
+    def draw_message(self, title: str, *lines: str):
+        """Dim the game and draw a heading with smaller lines under it."""
+        self.screen.blit(self.shade, (0, 0))
+        y = 170
+        self.draw_centered(self.large_font, title, y, WHITE)
+        y += 10
+        for line in lines:
+            y += 40
+            self.draw_centered(self.font, line, y, WHITE)
+
+    def draw_sprite_group(self, group: set[Sprite]):
+        for sprite in group:
+            image, position = sprite.draw()
+            if sprite.wraps:
+                self.blit_wrapped(image, position)
+            else:
+                self.screen.blit(image, position)
+
+    def blit_wrapped(self, image: Surface, pos):
+        """Draw an image, repeating the part that crosses an edge on the opposite side."""
+        width, height = image.get_size()
+        for x in (pos[0] - WIDTH, pos[0], pos[0] + WIDTH):
+            for y in (pos[1] - HEIGHT, pos[1], pos[1] + HEIGHT):
+                if -width < x < WIDTH and -height < y < HEIGHT:
+                    self.screen.blit(image, (x, y))
+
+    def update_sprite_group(self, group: set[Sprite]):
+        for sprite in group.copy():
+            if sprite.update():
+                group.discard(sprite)
+
+    async def run(self):
+        while True:
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    exit()
+                elif event.type == pygame.WINDOWFOCUSLOST:
+                    self.handle_focus_lost()
+                elif event.type == pygame.KEYDOWN:
+                    self.handle_keydown(event)
+                elif event.type == pygame.KEYUP:
+                    self.handle_keyup(event)
+                elif event.type == pygame.MOUSEBUTTONUP:
+                    pos = pygame.mouse.get_pos()
+                    self.handle_mouseclick(pos)
+
+            self.advance(self.clock.tick(FPS))
+            self.draw()
+            pygame.display.update()
+
+            await asyncio.sleep(0)
