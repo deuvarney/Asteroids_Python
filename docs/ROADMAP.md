@@ -24,6 +24,18 @@ All numbers are starting values, to be tuned by playing (#36).
 
 Each level introduces one thing, so the player has time to learn it.
 
+## Ship and weapon upgrades (#37)
+
+Separate from pickups, the ship itself improves as you get further.
+
+| Tier | From level | Ship | Gun |
+|---|---|---|---|
+| I | 1 | scout | single shot |
+| II | 3 | interceptor | twin shot |
+| III | 5 | vanguard | three-way shot |
+
+An upgrade is kept for the rest of the run. `arrow`, `crescent` and `classic` are spare designs. The Left/Right picker on the title screen is for trying designs; what it does once tiers exist is still open.
+
 ## Mechanics
 
 **Splitting (#10).** A large asteroid breaks into two medium ones, and each of those into two small ones. That is seven hits per large asteroid, so level 1 takes 21. Smaller pieces move faster.
@@ -32,7 +44,7 @@ Each level introduces one thing, so the player has time to learn it.
 
 **Shield (#13).** From level 2, hold the down arrow. About 3 seconds of charge, refilling over about 12. It costs nothing to own but can't be left on.
 
-**Weapons (#12) and power-ups (#11).** Destroying a small asteroid sometimes drops a pickup, which drifts for 8 seconds. Weapon pickups last 10 seconds, then the ship returns to the single shot.
+**Weapons (#12) and power-ups (#11).** Destroying a small asteroid sometimes drops a pickup, which drifts for 8 seconds. Weapon pickups last 10 seconds, then the ship returns to its tier's gun.
 
 **Fairness (#34).** About 2 seconds of invulnerability after losing a life and at the start of a level.
 
@@ -45,7 +57,7 @@ Each step leaves the game playable.
 1. **Shot tuning:** #32, #30
 2. **Levels:** #10, #23, #34. This is the biggest change in how the game feels.
 3. **Shield:** #13
-4. **Weapons, then power-ups:** #12, #11
+4. **Weapons, upgrades, then power-ups:** #12, #37, #11
 5. **Enemies and tuning:** #26, #35, #36
 6. **Look and feel:** #6, #14, #15, #27, #28
 7. **Later:** #9 gamepad, #24 touch controls, #25 sound settings
