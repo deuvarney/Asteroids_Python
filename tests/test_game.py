@@ -11,7 +11,9 @@ from asteroids.constants import (
     LEVEL_BANNER_STEPS,
     MAX_STEPS_PER_FRAME,
     MISSILE_LIFESPAN,
+    MISSILE_VOLUME,
     SHIP_NAMES,
+    SHIP_RADIUS,
     WIDTH,
 )
 from asteroids.entities.asteroid import Asteroid
@@ -339,6 +341,69 @@ def test_leaving_the_window_pauses_and_releases_the_keys(game):
 
     game.handle_focus_lost()
     assert game.state is State.PAUSED, "leaving again must not resume"
+
+
+def press(game, code):
+    game.handle_keydown(key(pygame.KEYDOWN, code))
+
+
+@pytest.mark.parametrize(("gap", "lives_lost"), [(1, 0), (-1, 1)])
+def test_the_ship_is_hit_only_within_its_hit_circle(game, gap, lives_lost):
+    start(game)
+    x, y = game.my_ship.pos_center
+    add_rock(game, (x, y + SHIP_RADIUS + SMALL.radius + gap), SMALL)
+    step(game)
+    assert game.lives == INITIAL_LIVES - lives_lost
+
+
+@pytest.mark.parametrize("name", SHIP_NAMES)
+def test_a_missile_is_first_seen_at_the_nose_of_each_ship(game, name):
+    game.ship_name = name
+    start(game)
+    press(game, pygame.K_SPACE)
+    step(game)
+    (missile,) = game.missile_group
+    nose = game.my_ship.nose
+    assert 20 < nose <= 45
+    assert missile.pos_center[0] - game.my_ship.pos_center[0] == pytest.approx(nose)
+
+
+def test_q_while_paused_quits_to_the_title_without_saving(game):
+    start(game)
+    game.score = 500
+    press(game, pygame.K_q)
+    assert game.state is State.PLAYING, "Q does nothing during play"
+
+    press(game, pygame.K_p)
+    press(game, pygame.K_q)
+    assert game.state is State.TITLE
+    assert game.score == 0
+    assert not game.scoreboard.entries
+    assert not pygame.mixer.music.get_busy()
+
+    start(game)
+    assert game.state is State.PLAYING
+
+
+def test_m_mutes_everything_until_pressed_again(game):
+    press(game, pygame.K_m)
+    start(game)
+    assert pygame.mixer.music.get_volume() == 0
+    assert game.assets.explosion_sound.get_volume() == 0
+    game.draw()
+
+    press(game, pygame.K_m)
+    assert pygame.mixer.music.get_volume() == 1
+    assert game.assets.missile_sound.get_volume() == pytest.approx(MISSILE_VOLUME, abs=0.01)
+
+
+def test_m_is_an_initial_while_entering_a_high_score(game):
+    start(game)
+    game.score = 500
+    game.end_game()
+    press(game, pygame.K_m)
+    assert game.new_entry.initials == "M"
+    assert not game.muted
 
 
 def test_leaving_the_window_elsewhere_changes_nothing(game):

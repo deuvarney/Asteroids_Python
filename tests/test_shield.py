@@ -8,6 +8,7 @@ from asteroids.constants import (
     SHIELD_HIT_COST,
     SHIELD_MAX_CHARGE,
     SHIELD_MIN_CHARGE,
+    SHIELD_RADIUS,
 )
 from asteroids.entities.asteroid import Asteroid
 from asteroids.levels import SMALL
@@ -61,6 +62,14 @@ def test_the_shield_breaks_rocks_without_costing_a_life(playing):
     assert rock not in playing.rock_group
     assert playing.shield_charge == SHIELD_MAX_CHARGE - 1 - SHIELD_HIT_COST
     assert playing.score == 0
+
+
+def test_the_shield_reaches_as_far_as_it_is_drawn(playing):
+    hold_down(playing)
+    x, y = playing.my_ship.pos_center
+    rock = add_rock(playing, (x, y + SHIELD_RADIUS + SMALL.radius - 1))
+    step(playing)
+    assert rock not in playing.rock_group
 
 
 def test_an_empty_shield_needs_recharging_and_a_new_press(playing):

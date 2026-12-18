@@ -50,6 +50,8 @@ class Ship(Sprite):
         super().__init__(updated_pos, vel, angle, 0, image, info, None, 1)
         self.thrust = False
         self.image_active_orig = image_active
+        # How far the front of this design is from its center.
+        self.nose = image.get_bounding_rect(min_alpha=128).right - info.get_center()[0]
 
     def draw(self) -> Sprite_Image_Pos:
         """
@@ -129,8 +131,9 @@ class Ship(Sprite):
             centered_y - (missile_info.center[1]),
         ]
 
+        # A missile moves once before it is first drawn, so start one move behind the nose.
         adjusted_missile_pos = angle_to_vector(
-            self.angle, int(self.image_size[0] * 0.5), centered_missile_pos
+            self.angle, self.nose - MISSILE_SPEED, centered_missile_pos
         )
 
         missile_vel = [

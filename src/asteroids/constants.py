@@ -39,6 +39,8 @@ INVULNERABLE_STEPS = 2 * FPS
 BLINK_STEPS = 8
 
 # Ship constants
+# The hit area, a circle. The art is pointed, so this is smaller than its longest reach.
+SHIP_RADIUS = 25
 SHIP_THRUST_FADE_IN_TIME = 500
 SHIP_THRUST_FADE_OUT_TIME = 1000
 SHIP_THRUST_MULTIPLIER = 0.1
@@ -63,6 +65,7 @@ MISSILE_SPEED = 6
 MISSILE_LIFESPAN = 50
 
 # Sound constants
+MISSILE_VOLUME = 0.5
 SOUNDTRACK_FADE_IN_TIME = 500
 SOUNDTRACK_FADE_OUT_TIME = 1500
 
