@@ -9,6 +9,7 @@ import http.server
 import subprocess
 import sys
 import threading
+import time
 
 import pygame
 import pytest
@@ -50,7 +51,8 @@ def splash_pixels(page, path):
 
 
 def wait_until(page, condition, seconds, action=None):
-    for _ in range(seconds * 4):
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
         if condition():
             return True
         if action:
@@ -69,12 +71,15 @@ def test_web_build_starts_and_keeps_running(site, tmp_path):
         def splash_showing():
             return splash_pixels(page, shot) > 500
 
-        def click():
+        def click_corner():
+            page.mouse.click(10, 10, delay=200)
+
+        def click_splash():
             page.mouse.click(WIDTH // 2, HEIGHT // 2, delay=200)
 
-        # The first click unlocks audio; the splash appears once Python is running.
-        assert wait_until(page, splash_showing, 60, click), "the game never loaded"
-        assert wait_until(page, lambda: not splash_showing(), 15, click), (
+        # A click unlocks audio. It must miss the splash, or it could start the game unseen.
+        assert wait_until(page, splash_showing, 45, click_corner), "the game never loaded"
+        assert wait_until(page, lambda: not splash_showing(), 15, click_splash), (
             "clicking the splash screen did not start the game"
         )
 
