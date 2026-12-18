@@ -20,3 +20,5 @@ web = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["web: builds the web version and runs it in a browser"]
+addopts = "-m 'not web'"

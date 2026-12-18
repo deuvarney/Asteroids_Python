@@ -15,8 +15,6 @@ screen = pygame.display.set_mode((WIDTH, HEIGHT), 0, 32)
 
 from assets import *
 
-SPAWN_ROCK_EVENT = pygame.USEREVENT + 1
-
 class AsteroidsGame:
     def __init__(self):
         self.screen: Surface = screen
@@ -27,6 +25,7 @@ class AsteroidsGame:
         self.lives = INITIAL_LIVES
         self.time = 0
         self.started = False
+        self.frames_since_spawn = 0
 
         # Display timers
         self.time = 0
@@ -75,8 +74,7 @@ class AsteroidsGame:
                 self.lives = INITIAL_LIVES
                 self.score = INITIAL_SCORE
                 pygame.mixer.music.play(loops=-1, fade_ms=SOUNDTRACK_FADE_IN_TIME)
-                # Start up the rock spawning timer
-                pygame.time.set_timer(SPAWN_ROCK_EVENT, SPAWN_ROCK_EVENT_INTERVAL)
+                self.frames_since_spawn = 0
 
     def update(self):
 
@@ -95,11 +93,15 @@ class AsteroidsGame:
             self.started = False
             self.rock_group = set()
             pygame.mixer.music.fadeout(SOUNDTRACK_FADE_OUT_TIME)
-
-            # Stop up the rock spawning timer
-            pygame.time.set_timer(SPAWN_ROCK_EVENT, 0)
         
         self.score += self.rock_missile_group_collide()
+
+        # pygame.time.set_timer is not available in the browser, so count frames.
+        if self.started:
+            self.frames_since_spawn += 1
+            if self.frames_since_spawn >= ROCK_SPAWN_INTERVAL_FRAMES:
+                self.frames_since_spawn = 0
+                self.asteroid_spawner()
 
     def draw(self):
         
@@ -170,8 +172,6 @@ class AsteroidsGame:
                     self.handle_keydown(event)
                 elif event.type == pygame.KEYUP:
                     self.handle_keyup(event)
-                elif event.type == SPAWN_ROCK_EVENT:
-                    self.asteroid_spawner()
                 elif event.type == pygame.MOUSEBUTTONUP:
                     pos = pygame.mouse.get_pos()
                     self.handle_mouseclick(pos)

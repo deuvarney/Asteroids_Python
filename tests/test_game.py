@@ -1,6 +1,6 @@
 from conftest import step
 
-from constants import INITIAL_LIVES, WIDTH, HEIGHT
+from constants import HEIGHT, INITIAL_LIVES, ROCK_SPAWN_INTERVAL_FRAMES, WIDTH
 from sprite import Sprite
 
 import main
@@ -67,3 +67,17 @@ def test_spawner_stops_at_the_maximum(game):
     for _ in range(200):
         game.asteroid_spawner()
     assert len(game.rock_group) == main.ASTEROID_SPAWN_MIN_COUNT + 1
+
+
+def test_rocks_spawn_on_an_interval_while_playing(game, monkeypatch):
+    spawns = []
+    monkeypatch.setattr(game, "asteroid_spawner", lambda: spawns.append(1))
+
+    step(game, ROCK_SPAWN_INTERVAL_FRAMES)
+    assert not spawns, "nothing spawns before the game starts"
+
+    start(game)
+    step(game, ROCK_SPAWN_INTERVAL_FRAMES - 1)
+    assert not spawns
+    step(game)
+    assert len(spawns) == 1

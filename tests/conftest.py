@@ -24,7 +24,6 @@ def game():
     random.seed(1)
     game = main.AsteroidsGame()
     yield game
-    main.pygame.time.set_timer(main.SPAWN_ROCK_EVENT, 0)
     main.pygame.event.clear()
 
 
