@@ -33,6 +33,7 @@ class AsteroidsGame:
         self.screen: Surface = pygame.display.set_mode((WIDTH, HEIGHT), 0, 32)
         self.assets = load_assets()
         self.clock = pygame.time.Clock()
+        self.font = pygame.font.SysFont("arial", 22)
 
         # Game state variables
         self.score = INITIAL_SCORE
@@ -137,11 +138,10 @@ class AsteroidsGame:
         self.screen.blit(self.assets.debris_image, (self.wtime - WIDTH, 0))  # Debris offset image
         self.screen.blit(self.assets.debris_image, (self.wtime, 0))  # Debris image
 
-        text = pygame.font.SysFont("arial", 22)
-        self.screen.blit(text.render("Lives", True, (255, 255, 255)), (50, 50))
-        self.screen.blit(text.render("Score", True, (255, 255, 255)), (680, 50))
-        self.screen.blit(text.render(str(self.lives), True, (255, 255, 255)), (50, 80))
-        self.screen.blit(text.render(str(self.score), True, (255, 255, 255)), (680, 80))
+        self.screen.blit(self.font.render("Lives", True, (255, 255, 255)), (50, 50))
+        self.screen.blit(self.font.render("Score", True, (255, 255, 255)), (680, 50))
+        self.screen.blit(self.font.render(str(self.lives), True, (255, 255, 255)), (50, 80))
+        self.screen.blit(self.font.render(str(self.score), True, (255, 255, 255)), (680, 80))
 
         self.screen.blit(*self.my_ship.draw())
 
