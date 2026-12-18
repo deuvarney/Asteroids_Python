@@ -95,6 +95,11 @@ def test_game_over_and_restart(running):
         await player.frames(2)
         assert running.state is State.GAME_OVER
 
+        # A new high score asks for initials first.
+        await player.press(pygame.K_a)
+        await player.press(pygame.K_RETURN)
+        assert running.scoreboard.entries[0].initials == "A"
+
         await player.press(pygame.K_RETURN)
         assert running.state is State.TITLE
 

@@ -13,12 +13,14 @@ os.environ["SDL_VIDEODRIVER"] = "dummy"
 os.environ["SDL_AUDIODRIVER"] = "dummy"
 
 from asteroids.game import AsteroidsGame
+from asteroids.scores import FileStorage, Scoreboard
 
 
 @pytest.fixture
-def game():
+def game(tmp_path):
     random.seed(1)
-    game = AsteroidsGame()
+    # Never touch the player's real high scores.
+    game = AsteroidsGame(Scoreboard(FileStorage(tmp_path / "scores.json")))
     yield game
     pygame.event.clear()
 

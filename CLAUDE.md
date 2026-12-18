@@ -26,6 +26,7 @@ Run `uv run ruff check .` and `uv run ruff format .` before committing. Run the 
 | `src/asteroids/game.py` | `AsteroidsGame`: input, update, draw, spawning, collisions, async main loop |
 | `src/asteroids/entities/` | `Sprite` base class and `Ship` |
 | `src/asteroids/assets.py` | `load_assets()`, with an `ImageInfo` for each sprite |
+| `src/asteroids/scores.py` | High score table: a file on desktop, `localStorage` on web |
 | `src/asteroids/constants.py` | Tuning values and type aliases |
 | `src/asteroids/utils.py` | Vector, distance and rotation helpers |
 | `src/assets/` | Images and sounds |

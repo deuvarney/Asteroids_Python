@@ -6,6 +6,7 @@ Needs network access (pygbag loads its runtime from a CDN). Run with:
 
 import functools
 import http.server
+import json
 import subprocess
 import sys
 import threading
@@ -16,6 +17,7 @@ import pytest
 from conftest import ROOT
 
 from asteroids.constants import HEIGHT, WIDTH
+from asteroids.scores import STORAGE_KEY
 
 sync_api = pytest.importorskip("playwright.sync_api")
 pytestmark = pytest.mark.web
@@ -41,13 +43,11 @@ def site():
     server.shutdown()
 
 
-def splash_pixels(page, path):
-    """Count near-white pixels where the splash screen text is drawn."""
+def near_white_pixels(page, path, xs, ys):
+    """Count near-white pixels, sampling every other one, in part of the screen."""
     page.screenshot(path=path)
     image = pygame.image.load(str(path))
-    return sum(
-        min(image.get_at((x, y))[:3]) > 200 for x in range(220, 580, 2) for y in range(245, 350, 2)
-    )
+    return sum(min(image.get_at((x, y))[:3]) > 200 for x in xs[::2] for y in ys[::2])
 
 
 def wait_until(page, condition, seconds, action=None):
@@ -66,10 +66,12 @@ def test_web_build_starts_and_keeps_running(site, tmp_path):
     with sync_api.sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         page = browser.new_page(viewport={"width": WIDTH, "height": HEIGHT})
+        saved = json.dumps([{"score": 88888, "date": "2000-01-01", "initials": "WWW"}])
+        page.add_init_script(f"localStorage.setItem({STORAGE_KEY!r}, {saved!r})")
         page.goto(site)
 
         def splash_showing():
-            return splash_pixels(page, shot) > 500
+            return near_white_pixels(page, shot, range(220, 580), range(245, 350)) > 500
 
         def click_corner():
             page.mouse.click(10, 10, delay=200)
@@ -79,6 +81,8 @@ def test_web_build_starts_and_keeps_running(site, tmp_path):
 
         # A click unlocks audio. It must miss the splash, or it could start the game unseen.
         assert wait_until(page, splash_showing, 45, click_corner), "the game never loaded"
+        # The saved score is listed under the splash screen.
+        assert near_white_pixels(page, shot, range(250, 550), range(465, 530)) > 100
         assert wait_until(page, lambda: not splash_showing(), 15, click_splash), (
             "clicking the splash screen did not start the game"
         )

@@ -8,6 +8,7 @@ A Python implementation of the classic Asteroids game, built with pygame.
 * Missiles
 * Randomly spawned asteroids that move and spin at varying speeds
 * Collision detection, lives and score
+* A high score table, saved on your computer or in your browser
 * Music and sound effects
 
 Planned work is tracked in the [issues](https://github.com/deuvarney/Asteroids_Python/issues).
@@ -20,6 +21,7 @@ Planned work is tracked in the [issues](https://github.com/deuvarney/Asteroids_P
 | Thrust | Up arrow |
 | Fire | Space |
 | Pause / resume | P or Esc |
+| Enter initials for a high score | Letters or numbers, then Enter |
 | Leave the game over screen | Click or Enter |
 
 ## Running locally

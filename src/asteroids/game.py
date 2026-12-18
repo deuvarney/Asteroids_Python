@@ -28,10 +28,12 @@ from asteroids.constants import (
 )
 from asteroids.entities.ship import Ship
 from asteroids.entities.sprite import Sprite
+from asteroids.scores import INITIALS_LENGTH, Entry, Scoreboard, default_storage
 from asteroids.utils import wrapped_dist
 
 PAUSE_KEYS = (pygame.K_p, pygame.K_ESCAPE)
 WHITE = (255, 255, 255)
+HIGHLIGHT = (255, 215, 80)
 
 
 class State(Enum):
@@ -42,13 +44,14 @@ class State(Enum):
 
 
 class AsteroidsGame:
-    def __init__(self):
+    def __init__(self, scoreboard: Scoreboard | None = None):
         pygame.init()
         self.screen: Surface = pygame.display.set_mode((WIDTH, HEIGHT), 0, 32)
         self.assets = load_assets()
         self.clock = pygame.time.Clock()
         self.font = pygame.font.SysFont("arial", 22)
         self.large_font = pygame.font.SysFont("arial", 56)
+        self.small_font = pygame.font.SysFont("arial", 18)
         self.shade = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
         self.shade.fill((0, 0, 0, 150))
 
@@ -60,6 +63,10 @@ class AsteroidsGame:
         self.unsimulated_ms = 0.0
 
         pygame.mixer.music.load(self.assets.soundtrack_path)
+        self.scoreboard = scoreboard or Scoreboard(default_storage())
+        # The high score just set, while its initials are being typed.
+        self.new_entry: Entry | None = None
+        self.last_entry: Entry | None = None
         self.reset()
 
     def reset(self):
@@ -81,6 +88,7 @@ class AsteroidsGame:
 
     def start_game(self):
         self.reset()
+        self.new_entry = self.last_entry = None
         self.state = State.PLAYING
         pygame.mixer.music.play(loops=-1, fade_ms=SOUNDTRACK_FADE_IN_TIME)
 
@@ -90,6 +98,21 @@ class AsteroidsGame:
         self.missile_group = set()
         self.my_ship.set_thrust(False, self.assets.ship_thrust_sound)
         pygame.mixer.music.fadeout(SOUNDTRACK_FADE_OUT_TIME)
+        # Saved straight away, so closing the game can't lose it.
+        self.new_entry = self.last_entry = self.scoreboard.add(self.score)
+
+    def type_initials(self, key: int):
+        entry = self.new_entry
+        if key == pygame.K_RETURN:
+            self.confirm_initials()
+        elif key == pygame.K_BACKSPACE:
+            entry.initials = entry.initials[:-1]
+        elif pygame.K_a <= key <= pygame.K_z or pygame.K_0 <= key <= pygame.K_9:
+            entry.initials = (entry.initials + chr(key).upper())[:INITIALS_LENGTH]
+
+    def confirm_initials(self):
+        self.scoreboard.save()
+        self.new_entry = None
 
     def toggle_pause(self):
         if self.state is State.PLAYING:
@@ -102,6 +125,9 @@ class AsteroidsGame:
             pygame.mixer.music.unpause()
 
     def handle_keydown(self, event):
+        if self.new_entry:
+            self.type_initials(event.key)
+            return
         if event.key in PAUSE_KEYS:
             self.toggle_pause()
             return
@@ -136,7 +162,9 @@ class AsteroidsGame:
         )
 
     def handle_mouseclick(self, pos):
-        if self.state is State.GAME_OVER:
+        if self.new_entry:
+            self.confirm_initials()
+        elif self.state is State.GAME_OVER:
             self.state = State.TITLE
         elif self.state is State.TITLE:
             center = [WIDTH / 2, HEIGHT / 2]
@@ -215,21 +243,52 @@ class AsteroidsGame:
                     (HEIGHT - self.assets.splash_info.get_size()[1]) * 0.5,
                 ),
             )
+            self.draw_scores(468)
         elif self.state is State.PAUSED:
             self.draw_message("PAUSED", "Press P to resume")
         elif self.state is State.GAME_OVER:
+            self.draw_game_over()
+
+    def draw_game_over(self):
+        if self.new_entry:
+            typed = self.new_entry.initials.ljust(INITIALS_LENGTH, "_")
+            self.draw_message(
+                "NEW HIGH SCORE",
+                f"Score: {self.score}",
+                f"Initials: {' '.join(typed)}",
+                "Press Enter to save",
+            )
+        else:
             self.draw_message("GAME OVER", f"Score: {self.score}", "Click or press Enter")
+        self.draw_scores(400)
+
+    def draw_scores(self, top: int):
+        """Draw the high score table, if there is one, starting at the given height."""
+        if not self.scoreboard.entries:
+            return
+        self.draw_centered(self.font, "HIGH SCORES", top, WHITE)
+        for rank, entry in enumerate(self.scoreboard.entries, start=1):
+            color = HIGHLIGHT if entry is self.last_entry else WHITE
+            y = top + 6 + rank * 21
+            columns = (f"{rank}.", entry.initials or "---", str(entry.score), entry.date)
+            # Fixed column positions, as distances from the middle of the screen.
+            for offset, column in zip((-120, -85, 0, 45), columns, strict=True):
+                text = self.small_font.render(column, True, color)
+                self.screen.blit(text, text.get_rect(midleft=(WIDTH // 2 + offset, y)))
+
+    def draw_centered(self, font: pygame.font.Font, line: str, y: int, color):
+        text = font.render(line, True, color)
+        self.screen.blit(text, text.get_rect(center=(WIDTH // 2, y)))
 
     def draw_message(self, title: str, *lines: str):
         """Dim the game and draw a heading with smaller lines under it."""
         self.screen.blit(self.shade, (0, 0))
-        y = HEIGHT // 2 - 60
-        heading = self.large_font.render(title, True, WHITE)
-        self.screen.blit(heading, heading.get_rect(center=(WIDTH // 2, y)))
+        y = 170
+        self.draw_centered(self.large_font, title, y, WHITE)
+        y += 10
         for line in lines:
-            y += 50
-            text = self.font.render(line, True, WHITE)
-            self.screen.blit(text, text.get_rect(center=(WIDTH // 2, y)))
+            y += 40
+            self.draw_centered(self.font, line, y, WHITE)
 
     def draw_sprite_group(self, group: set[Sprite]):
         for sprite in group:
