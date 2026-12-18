@@ -85,36 +85,28 @@ class Ship(Sprite):
 
     def set_thrust(self, on: bool, sound: mixer.Sound) -> None:
         """
-        Sets the ship's thrust state.
-
-        If the ship is thrusting, this method plays a sound effect. If the ship is not thrusting, this
-        method stops the sound effect.
+        Sets the ship's thrust state, starting or fading out the sound when it changes.
 
         Args:
             on (bool): A flag indicating whether the ship should be thrusting.
             sound (pygame.mixer.Sound): The sound effect to play when the ship is thrusting.
         """
+        if on == self.thrust:
+            return
         self.thrust = on
         if on:
             sound.play(fade_ms=SHIP_THRUST_FADE_IN_TIME)
         else:
             sound.fadeout(SHIP_THRUST_FADE_OUT_TIME)
 
-    def increment_angle_vel(self) -> None:
+    def set_turn(self, direction: int) -> None:
         """
-        Increments the ship's angle velocity by 1 degree per frame.
+        Sets which way the ship is turning.
 
-        This method is called when the ship is rotating clockwise.
+        Args:
+            direction (int): 1 for counter-clockwise, -1 for clockwise, 0 to stop.
         """
-        self.angle_vel -= SHIP_TURN_SPEED
-
-    def decrement_angle_vel(self) -> None:
-        """
-        Decrements the ship's angle velocity by 1 degree per frame.
-
-        This method is called when the ship is rotating counterclockwise.
-        """
-        self.angle_vel += SHIP_TURN_SPEED
+        self.angle_vel = SHIP_TURN_SPEED * direction
 
     def shoot(self, missile_info: ImageInfo) -> Sprite_Pos_Details:
         """

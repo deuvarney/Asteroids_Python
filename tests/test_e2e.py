@@ -6,6 +6,8 @@ import pygame
 import pytest
 
 from asteroids.constants import HEIGHT, INITIAL_LIVES, INITIAL_SCORE, WIDTH
+from asteroids.entities.sprite import Sprite
+from asteroids.game import State
 
 
 class Player:
@@ -57,7 +59,7 @@ def running(game, monkeypatch):
 def test_start_move_and_fire(running):
     async def script(player):
         await player.click()
-        assert running.started
+        assert running.state is State.PLAYING
 
         await player.press(pygame.K_RIGHT)
         await player.frames(10)
@@ -80,12 +82,40 @@ def test_game_over_and_restart(running):
     async def script(player):
         await player.click()
         running.score = 5
-        running.lives = 0
+        running.lives = 1
+        rock = Sprite(
+            list(running.my_ship.pos),
+            [0, 0],
+            0,
+            0,
+            running.assets.asteroid_image,
+            running.assets.asteroid_info,
+        )
+        running.rock_group.add(rock)
         await player.frames(2)
-        assert not running.started
+        assert running.state is State.GAME_OVER
+
+        await player.press(pygame.K_RETURN)
+        assert running.state is State.TITLE
 
         await player.click()
-        assert running.started
+        assert running.state is State.PLAYING
         assert (running.lives, running.score) == (INITIAL_LIVES, INITIAL_SCORE)
+
+    play(running, script)
+
+
+def test_pause_and_resume(running):
+    async def script(player):
+        await player.click()
+        await player.press(pygame.K_p)
+        assert running.state is State.PAUSED
+        paused_at = running.time
+        await player.frames(10)
+        assert running.time == paused_at
+
+        await player.press(pygame.K_p)
+        assert running.state is State.PLAYING
+        assert running.time > paused_at
 
     play(running, script)

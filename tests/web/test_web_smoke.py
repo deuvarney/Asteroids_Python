@@ -88,7 +88,13 @@ def test_web_build_starts_and_keeps_running(site, tmp_path):
         # Long enough for asteroids to spawn.
         page.wait_for_timeout(2500)
 
-        before = page.screenshot()
-        page.wait_for_timeout(1000)
-        assert page.screenshot() != before, "the game loop stopped"
+        page.keyboard.press("p", delay=200)
+        page.wait_for_timeout(500)
+        paused = page.screenshot()
+        page.wait_for_timeout(500)
+        assert page.screenshot() == paused, "pausing did not freeze the game"
+
+        page.keyboard.press("p", delay=200)
+        page.wait_for_timeout(500)
+        assert page.screenshot() != paused, "the game loop stopped"
         browser.close()

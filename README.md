@@ -19,6 +19,8 @@ Planned work is tracked in the [issues](https://github.com/deuvarney/Asteroids_P
 | Rotate | Left / Right arrow |
 | Thrust | Up arrow |
 | Fire | Space |
+| Pause / resume | P or Esc |
+| Leave the game over screen | Click or Enter |
 
 ## Running locally
 You need [uv](https://docs.astral.sh/uv/getting-started/installation/). It installs the right Python version and the dependencies into a local `.venv`.

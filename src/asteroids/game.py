@@ -1,5 +1,6 @@
 import asyncio
 import random
+from enum import Enum, auto
 
 import pygame
 from pygame import Surface
@@ -29,6 +30,16 @@ from asteroids.entities.ship import Ship
 from asteroids.entities.sprite import Sprite
 from asteroids.utils import wrapped_dist
 
+PAUSE_KEYS = (pygame.K_p, pygame.K_ESCAPE)
+WHITE = (255, 255, 255)
+
+
+class State(Enum):
+    TITLE = auto()
+    PLAYING = auto()
+    PAUSED = auto()
+    GAME_OVER = auto()
+
 
 class AsteroidsGame:
     def __init__(self):
@@ -37,30 +48,29 @@ class AsteroidsGame:
         self.assets = load_assets()
         self.clock = pygame.time.Clock()
         self.font = pygame.font.SysFont("arial", 22)
+        self.large_font = pygame.font.SysFont("arial", 56)
+        self.shade = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+        self.shade.fill((0, 0, 0, 150))
 
         # Game state variables
-        self.score = INITIAL_SCORE
-        self.lives = INITIAL_LIVES
-        self.time = 0
-        self.started = False
-        self.frames_since_spawn = 0
-        self.unsimulated_ms = 0.0
-
-        # Display timers
+        self.state = State.TITLE
+        self.held_keys: set[int] = set()
         self.time = 0
         self.wtime = 0
+        self.unsimulated_ms = 0.0
 
         pygame.mixer.music.load(self.assets.soundtrack_path)
+        self.reset()
 
-        ship_position = [int(WIDTH * 0.5), int(HEIGHT * 0.5)]
-        ship_velocity = [0.0, 0.0]
-        ship_angle = 0
-
-        # Initialize ship and groups
+    def reset(self):
+        """Put the ship, sprites and counters back to how a new game starts."""
+        self.score = INITIAL_SCORE
+        self.lives = INITIAL_LIVES
+        self.frames_since_spawn = 0
         self.my_ship = Ship(
-            ship_position,
-            ship_velocity,
-            ship_angle,
+            [int(WIDTH * 0.5), int(HEIGHT * 0.5)],
+            [0.0, 0.0],
+            0,
             self.assets.ship_image_inactive,
             self.assets.ship_image_active,
             self.assets.ship_info,
@@ -69,47 +79,72 @@ class AsteroidsGame:
         self.missile_group: set[Sprite] = set()
         self.explosion_group: set[Sprite] = set()
 
+    def start_game(self):
+        self.reset()
+        self.state = State.PLAYING
+        pygame.mixer.music.play(loops=-1, fade_ms=SOUNDTRACK_FADE_IN_TIME)
+
+    def end_game(self):
+        self.state = State.GAME_OVER
+        self.rock_group = set()
+        self.missile_group = set()
+        self.my_ship.set_thrust(False, self.assets.ship_thrust_sound)
+        pygame.mixer.music.fadeout(SOUNDTRACK_FADE_OUT_TIME)
+
+    def toggle_pause(self):
+        if self.state is State.PLAYING:
+            self.state = State.PAUSED
+            pygame.mixer.pause()
+            pygame.mixer.music.pause()
+        elif self.state is State.PAUSED:
+            self.state = State.PLAYING
+            pygame.mixer.unpause()
+            pygame.mixer.music.unpause()
+
     def handle_keydown(self, event):
-        if event.key == pygame.K_LEFT:
-            self.my_ship.decrement_angle_vel()
-        elif event.key == pygame.K_RIGHT:
-            self.my_ship.increment_angle_vel()
-        elif event.key == pygame.K_UP:
-            self.my_ship.set_thrust(True, self.assets.ship_thrust_sound)
-        elif event.key == pygame.K_SPACE:
-            missile_details = self.my_ship.shoot(self.assets.missile_info)
-            self.missile_group.add(
-                Sprite(
-                    missile_details.position,
-                    missile_details.velocity,
-                    missile_details.angle,
-                    missile_details.angle_velocity,
-                    self.assets.missile_image,
-                    self.assets.missile_info,
-                    self.assets.missile_sound,
-                )
-            )
+        if event.key in PAUSE_KEYS:
+            self.toggle_pause()
+            return
+        if event.key == pygame.K_RETURN and self.state is State.GAME_OVER:
+            self.state = State.TITLE
+
+        # Turning and thrust are read from the held keys on each step.
+        self.held_keys.add(event.key)
+        if event.key == pygame.K_SPACE and self.state is State.PLAYING:
+            self.fire_missile()
 
     def handle_keyup(self, event):
-        if event.key == pygame.K_LEFT:
-            self.my_ship.increment_angle_vel()
-        elif event.key == pygame.K_RIGHT:
-            self.my_ship.decrement_angle_vel()
-        elif event.key == pygame.K_UP:
-            self.my_ship.set_thrust(False, self.assets.ship_thrust_sound)
+        self.held_keys.discard(event.key)
+
+    def apply_controls(self):
+        turn = (pygame.K_LEFT in self.held_keys) - (pygame.K_RIGHT in self.held_keys)
+        self.my_ship.set_turn(turn)
+        self.my_ship.set_thrust(pygame.K_UP in self.held_keys, self.assets.ship_thrust_sound)
+
+    def fire_missile(self):
+        missile_details = self.my_ship.shoot(self.assets.missile_info)
+        self.missile_group.add(
+            Sprite(
+                missile_details.position,
+                missile_details.velocity,
+                missile_details.angle,
+                missile_details.angle_velocity,
+                self.assets.missile_image,
+                self.assets.missile_info,
+                self.assets.missile_sound,
+            )
+        )
 
     def handle_mouseclick(self, pos):
-        if not self.started:
+        if self.state is State.GAME_OVER:
+            self.state = State.TITLE
+        elif self.state is State.TITLE:
             center = [WIDTH / 2, HEIGHT / 2]
             size = self.assets.splash_info.get_size()
             inwidth = (center[0] - size[0] / 2) < pos[0] < (center[0] + size[0] / 2)
             inheight = (center[1] - size[1] / 2) < pos[1] < (center[1] + size[1] / 2)
             if inwidth and inheight:
-                self.started = True
-                self.lives = INITIAL_LIVES
-                self.score = INITIAL_SCORE
-                pygame.mixer.music.play(loops=-1, fade_ms=SOUNDTRACK_FADE_IN_TIME)
-                self.frames_since_spawn = 0
+                self.start_game()
 
     def advance(self, elapsed_ms: float):
         """Run as many fixed steps as the elapsed time covers."""
@@ -123,6 +158,9 @@ class AsteroidsGame:
 
     def update(self):
         """Move the game forward by one step."""
+        if self.state is State.PAUSED:
+            return
+
         self.time += 1
         # Update display offset for debris based on time and width
         self.wtime = (self.time * DEBRIS_SCROLL_SPEED) % WIDTH
@@ -130,43 +168,46 @@ class AsteroidsGame:
         self.update_sprite_group(self.rock_group)
         self.update_sprite_group(self.missile_group)
         self.update_sprite_group(self.explosion_group)
+
+        if self.state is State.PLAYING:
+            self.update_play()
+
+    def update_play(self):
+        self.apply_controls()
         self.my_ship.update()
 
         if self.group_collide(self.rock_group, self.my_ship):
             self.lives -= 1
-
-        if self.lives == 0 and self.started:
-            self.started = False
-            self.rock_group = set()
-            pygame.mixer.music.fadeout(SOUNDTRACK_FADE_OUT_TIME)
+            if self.lives == 0:
+                self.end_game()
+                return
 
         self.score += self.rock_missile_group_collide()
 
-        # pygame.time.set_timer is not available in the browser, so count frames.
-        if self.started:
-            self.frames_since_spawn += 1
-            if self.frames_since_spawn >= ROCK_SPAWN_INTERVAL_FRAMES:
-                self.frames_since_spawn = 0
-                self.asteroid_spawner()
+        # pygame.time.set_timer is not available in the browser, so count steps.
+        self.frames_since_spawn += 1
+        if self.frames_since_spawn >= ROCK_SPAWN_INTERVAL_FRAMES:
+            self.frames_since_spawn = 0
+            self.asteroid_spawner()
 
     def draw(self):
-
         self.screen.blit(self.assets.nebula_image, (0, 0))
         self.screen.blit(self.assets.debris_image, (self.wtime - WIDTH, 0))  # Debris offset image
         self.screen.blit(self.assets.debris_image, (self.wtime, 0))  # Debris image
 
-        self.screen.blit(self.font.render("Lives", True, (255, 255, 255)), (50, 50))
-        self.screen.blit(self.font.render("Score", True, (255, 255, 255)), (680, 50))
-        self.screen.blit(self.font.render(str(self.lives), True, (255, 255, 255)), (50, 80))
-        self.screen.blit(self.font.render(str(self.score), True, (255, 255, 255)), (680, 80))
+        self.screen.blit(self.font.render("Lives", True, WHITE), (50, 50))
+        self.screen.blit(self.font.render("Score", True, WHITE), (680, 50))
+        self.screen.blit(self.font.render(str(self.lives), True, WHITE), (50, 80))
+        self.screen.blit(self.font.render(str(self.score), True, WHITE), (680, 80))
 
-        self.blit_wrapped(*self.my_ship.draw())
+        if self.state is not State.GAME_OVER:
+            self.blit_wrapped(*self.my_ship.draw())
 
         self.draw_sprite_group(self.rock_group)
         self.draw_sprite_group(self.missile_group)
         self.draw_sprite_group(self.explosion_group)
 
-        if not self.started:
+        if self.state is State.TITLE:
             self.screen.blit(
                 self.assets.splash_image,
                 (
@@ -174,6 +215,21 @@ class AsteroidsGame:
                     (HEIGHT - self.assets.splash_info.get_size()[1]) * 0.5,
                 ),
             )
+        elif self.state is State.PAUSED:
+            self.draw_message("PAUSED", "Press P to resume")
+        elif self.state is State.GAME_OVER:
+            self.draw_message("GAME OVER", f"Score: {self.score}", "Click or press Enter")
+
+    def draw_message(self, title: str, *lines: str):
+        """Dim the game and draw a heading with smaller lines under it."""
+        self.screen.blit(self.shade, (0, 0))
+        y = HEIGHT // 2 - 60
+        heading = self.large_font.render(title, True, WHITE)
+        self.screen.blit(heading, heading.get_rect(center=(WIDTH // 2, y)))
+        for line in lines:
+            y += 50
+            text = self.font.render(line, True, WHITE)
+            self.screen.blit(text, text.get_rect(center=(WIDTH // 2, y)))
 
     def draw_sprite_group(self, group: set[Sprite]):
         for sprite in group:

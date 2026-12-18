@@ -12,6 +12,7 @@ from asteroids.constants import (
     WIDTH,
 )
 from asteroids.entities.sprite import Sprite
+from asteroids.game import State
 
 
 def add_rock(game, center):
@@ -28,9 +29,9 @@ def start(game):
 
 def test_click_on_splash_starts_the_game(game):
     game.handle_mouseclick((0, 0))
-    assert not game.started
+    assert game.state is State.TITLE
     start(game)
-    assert game.started
+    assert game.state is State.PLAYING
 
 
 def test_missile_hit_scores_and_removes_the_rock(game):
@@ -58,7 +59,7 @@ def test_losing_the_last_life_ends_the_game(game):
     add_rock(game, game.my_ship.pos_center)
     add_rock(game, (50, 50))
     step(game)
-    assert not game.started
+    assert game.state is State.GAME_OVER
     assert not game.rock_group
 
 
@@ -126,3 +127,67 @@ def test_a_sprite_on_an_edge_is_drawn_on_both_sides(game):
     game.blit_wrapped(image, (WIDTH - 10, 100))
     assert game.screen.get_at((WIDTH - 5, 110))[:3] == (0, 255, 0)
     assert game.screen.get_at((5, 110))[:3] == (0, 255, 0)
+
+
+def key(kind, code):
+    return pygame.event.Event(kind, key=code)
+
+
+def test_the_ship_cannot_be_flown_before_the_game_starts(game):
+    before = (list(game.my_ship.pos), game.my_ship.angle)
+    for code in (pygame.K_UP, pygame.K_LEFT, pygame.K_SPACE):
+        game.handle_keydown(key(pygame.KEYDOWN, code))
+    step(game, 30)
+    assert (game.my_ship.pos, game.my_ship.angle) == before
+    assert not game.missile_group
+
+
+def test_restarting_resets_the_ship_and_sprites(game):
+    start(game)
+    ship_start = list(game.my_ship.pos)
+    game.handle_keydown(key(pygame.KEYDOWN, pygame.K_UP))
+    step(game, 30)
+    game.handle_keydown(key(pygame.KEYDOWN, pygame.K_SPACE))
+    game.handle_keyup(key(pygame.KEYUP, pygame.K_UP))
+    game.end_game()
+    game.handle_mouseclick((0, 0))
+    assert game.state is State.TITLE
+    start(game)
+    assert game.my_ship.pos == ship_start
+    assert game.my_ship.vel == [0, 0]
+    assert not game.my_ship.thrust
+    assert not game.missile_group and not game.explosion_group
+
+
+def test_releasing_a_key_held_across_a_restart_does_not_leave_the_ship_spinning(game):
+    start(game)
+    game.handle_keydown(key(pygame.KEYDOWN, pygame.K_LEFT))
+    game.end_game()
+    game.state = State.TITLE
+    start(game)
+    game.handle_keyup(key(pygame.KEYUP, pygame.K_LEFT))
+    step(game, 10)
+    assert game.my_ship.angle == 0
+
+
+@pytest.mark.parametrize("pause_key", [pygame.K_p, pygame.K_ESCAPE])
+def test_pausing_freezes_the_game(game, pause_key):
+    start(game)
+    rock = add_rock(game, (100, 100))
+    rock.vel = [1, 1]
+    before = list(rock.pos)
+    game.handle_keydown(key(pygame.KEYDOWN, pause_key))
+    step(game, 30)
+    game.handle_keydown(key(pygame.KEYDOWN, pygame.K_SPACE))
+    assert game.state is State.PAUSED
+    assert rock.pos == before and not game.missile_group
+
+    game.handle_keydown(key(pygame.KEYDOWN, pause_key))
+    step(game)
+    assert rock.pos != before
+
+
+def test_every_state_can_be_drawn(game):
+    for state in State:
+        game.state = state
+        game.draw()
