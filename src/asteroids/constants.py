@@ -46,6 +46,16 @@ SHIP_TURN_SPEED = 2
 SHIP_VELOCITY_MULTIPLIER = 0.98
 
 
+# Shield constants. Charge is measured in steps of use.
+SHIELD_FROM_LEVEL = 2
+SHIELD_MAX_CHARGE = 3 * FPS
+SHIELD_RECHARGE = 0.25  # Per step, so an empty shield refills in 12 seconds.
+SHIELD_MIN_CHARGE = FPS // 2  # Needed to raise it.
+SHIELD_HIT_COST = FPS
+# Gives the pieces of a broken asteroid time to fly apart.
+SHIELD_HIT_GRACE = FPS // 2
+SHIELD_RADIUS = 44
+
 # Missile constants
 MISSILE_SIZE = 10
 MISSILE_SPEED = 6

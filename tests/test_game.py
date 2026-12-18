@@ -154,6 +154,7 @@ def test_clearing_a_level_pays_a_bonus_and_starts_the_next(game):
     step(game)
     assert game.level.number == 2
     assert game.score == level(1).bonus
+    assert game.cleared_bonus == level(1).bonus
     step(game, LEVEL_BANNER_STEPS)
     assert len(game.rock_group) == level(2).asteroids
 
@@ -307,3 +308,10 @@ def test_every_ship_has_two_frames(game, name):
     for image in images:
         assert image.get_size() == (90, 90)
         assert image.get_bounding_rect().width > 20
+
+
+def test_no_clear_bonus_is_announced_when_nothing_was_cleared(game):
+    start(game)
+    game.start_level(3)
+    assert game.cleared_bonus == 0
+    game.draw()

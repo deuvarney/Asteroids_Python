@@ -22,6 +22,13 @@ from asteroids.constants import (
     INVULNERABLE_STEPS,
     LEVEL_BANNER_STEPS,
     MAX_STEPS_PER_FRAME,
+    SHIELD_FROM_LEVEL,
+    SHIELD_HIT_COST,
+    SHIELD_HIT_GRACE,
+    SHIELD_MAX_CHARGE,
+    SHIELD_MIN_CHARGE,
+    SHIELD_RADIUS,
+    SHIELD_RECHARGE,
     SHIP_NAMES,
     SOUNDTRACK_FADE_IN_TIME,
     SOUNDTRACK_FADE_OUT_TIME,
@@ -72,6 +79,7 @@ class AsteroidsGame:
         self.splash_rect.center = (WIDTH // 2, HEIGHT // 2)
         self.splash_panel = self.make_splash_panel()
         self.ship_name = SHIP_NAMES[0]
+        self.shield_image = self.make_shield_image()
 
         # Game state variables
         self.state = State.TITLE
@@ -93,7 +101,11 @@ class AsteroidsGame:
         self.lives = INITIAL_LIVES
         self.level = level(1)
         self.banner_steps = 0
+        self.cleared_bonus = 0
         self.invulnerable_steps = 0
+        self.shield_charge = SHIELD_MAX_CHARGE
+        self.shield_up = False
+        self.shield_spent = False
         self.my_ship = self.make_ship()
         self.rock_group: set[Asteroid] = set()
         self.missile_group: set[Sprite] = set()
@@ -127,6 +139,8 @@ class AsteroidsGame:
         """Show the level banner. Its asteroids appear when the banner goes away."""
         self.level = level(number)
         self.banner_steps = LEVEL_BANNER_STEPS
+        # Set only when the previous level was actually cleared.
+        self.cleared_bonus = 0
 
     def handle_dev_key(self, key: int):
         """
@@ -182,6 +196,7 @@ class AsteroidsGame:
 
     def end_game(self):
         self.state = State.GAME_OVER
+        self.shield_up = False
         self.rock_group = set()
         self.missile_group = set()
         self.my_ship.set_thrust(False, self.assets.ship_thrust_sound)
@@ -300,12 +315,42 @@ class AsteroidsGame:
         self.apply_controls()
         self.my_ship.update()
 
+        self.update_shield()
+
         if self.invulnerable_steps:
             self.invulnerable_steps -= 1
+        elif self.shield_up:
+            self.check_shield_hit()
         elif not self.invincible and self.check_ship_hit():
             return
         self.check_missile_hits()
         self.update_level()
+
+    @property
+    def shield_unlocked(self) -> bool:
+        return self.level.number >= SHIELD_FROM_LEVEL
+
+    def update_shield(self):
+        """Raise the shield while Down is held and it has charge, otherwise recharge it."""
+        held = self.shield_unlocked and pygame.K_DOWN in self.held_keys
+        # After running out, the key has to be released before the shield works again.
+        self.shield_spent = held and (self.shield_spent or self.shield_charge <= 0)
+        needed = 1 if self.shield_up else SHIELD_MIN_CHARGE
+        self.shield_up = held and not self.shield_spent and self.shield_charge >= needed
+        if self.shield_up:
+            self.shield_charge -= 1
+        else:
+            self.shield_charge = min(SHIELD_MAX_CHARGE, self.shield_charge + SHIELD_RECHARGE)
+
+    def check_shield_hit(self):
+        """An asteroid hitting the shield breaks, at the cost of some charge."""
+        rock = self.first_collision(self.rock_group, self.my_ship)
+        if rock is None:
+            return
+        self.explode(rock)
+        self.break_asteroid(rock)
+        self.shield_charge = max(0, self.shield_charge - SHIELD_HIT_COST)
+        self.invulnerable_steps = SHIELD_HIT_GRACE
 
     def check_ship_hit(self) -> bool:
         """Handle an asteroid hitting the ship. Returns True if that ended the game."""
@@ -338,8 +383,10 @@ class AsteroidsGame:
                 self.spawn_wave()
                 self.invulnerable_steps = INVULNERABLE_STEPS
         elif not self.rock_group:
-            self.score += self.level.bonus
+            bonus = self.level.bonus
+            self.score += bonus
             self.start_level(self.level.number + 1)
+            self.cleared_bonus = bonus
 
     def first_collision(self, group: set, other: Sprite):
         return next((sprite for sprite in group if sprite.collide(other)), None)
@@ -364,9 +411,12 @@ class AsteroidsGame:
         self.screen.blit(self.assets.debris_image, (self.wtime - WIDTH, 0))  # Debris offset image
         self.screen.blit(self.assets.debris_image, (self.wtime, 0))  # Debris image
 
-        blinked_off = (self.invulnerable_steps // BLINK_STEPS) % 2 == 1
+        # The shield already shows that the ship is safe, so don't blink inside it.
+        blinked_off = not self.shield_up and (self.invulnerable_steps // BLINK_STEPS) % 2 == 1
         if self.state in (State.PLAYING, State.PAUSED) and not blinked_off:
             self.blit_wrapped(*self.my_ship.draw())
+        if self.state in (State.PLAYING, State.PAUSED) and self.shield_up:
+            self.draw_shield()
 
         self.draw_sprite_group(self.rock_group)
         self.draw_sprite_group(self.missile_group)
@@ -397,6 +447,29 @@ class AsteroidsGame:
             line = f"DEV  N / B: change level    I: invincible {safe}"
             self.draw_centered(self.small_font, line, HEIGHT - 20, HIGHLIGHT)
 
+    def make_shield_image(self) -> Surface:
+        image = Surface((SHIELD_RADIUS * 2, SHIELD_RADIUS * 2), pygame.SRCALPHA)
+        center = (SHIELD_RADIUS, SHIELD_RADIUS)
+        pygame.draw.circle(image, (*CYAN, 45), center, SHIELD_RADIUS)
+        pygame.draw.circle(image, (*CYAN, 210), center, SHIELD_RADIUS, width=3)
+        return image
+
+    def draw_shield(self):
+        # Flicker as a warning during the last second of charge.
+        if self.shield_charge < FPS and (self.time // 4) % 2:
+            return
+        x, y = self.my_ship.pos_center
+        self.blit_wrapped(self.shield_image, (x - SHIELD_RADIUS, y - SHIELD_RADIUS))
+
+    def draw_shield_meter(self):
+        self.screen.blit(self.small_font.render("Shield", True, WHITE), (50, 112))
+        meter = pygame.Rect(50, 132, 100, 8)
+        filled = meter.copy()
+        filled.width = round(meter.width * self.shield_charge / SHIELD_MAX_CHARGE)
+        ready = self.shield_up or self.shield_charge >= SHIELD_MIN_CHARGE
+        pygame.draw.rect(self.screen, CYAN if ready else (110, 120, 140), filled)
+        pygame.draw.rect(self.screen, WHITE, meter.inflate(4, 4), width=1)
+
     def draw_hud(self):
         """Lives, score and level, drawn over the sprites."""
         self.screen.blit(self.font.render("Lives", True, WHITE), (50, 50))
@@ -406,13 +479,16 @@ class AsteroidsGame:
 
         if self.state is not State.TITLE:
             self.draw_centered(self.font, f"Level {self.level.number}", 60, WHITE)
+            if self.shield_unlocked:
+                self.draw_shield_meter()
 
     def draw_banner(self):
         number = self.level.number
         self.draw_centered(self.large_font, f"LEVEL {number}", 180, TITLE_COLOR)
-        if number > 1:
-            bonus = level(number - 1).bonus
-            self.draw_centered(self.font, f"Level clear  +{bonus}", 225, CYAN)
+        if self.cleared_bonus:
+            self.draw_centered(self.font, f"Level clear  +{self.cleared_bonus}", 225, CYAN)
+        if number == SHIELD_FROM_LEVEL:
+            self.draw_centered(self.font, "Shield online: hold Down", 255, HIGHLIGHT)
 
     def make_splash_panel(self) -> Surface:
         """The parts of the title screen that don't change."""

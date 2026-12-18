@@ -8,6 +8,7 @@ A Python implementation of the classic Asteroids game, built with pygame.
 * Levels with more and faster asteroids as you go
 * From level 4, asteroids that break into smaller, quicker pieces
 * A brief moment of safety after you're hit
+* A recharging shield from level 2
 * A high score table, saved on your computer or in your browser
 * Music and sound effects
 
@@ -21,6 +22,7 @@ Planned work is tracked in the [issues](https://github.com/deuvarney/Asteroids_P
 | Rotate | Left / Right arrow |
 | Thrust | Up arrow |
 | Fire | Space |
+| Shield (from level 2) | Hold Down arrow |
 | Pause / resume | P or Esc |
 | Enter initials for a high score | Letters or numbers, then Enter |
 | Leave the game over screen | Click or Enter |

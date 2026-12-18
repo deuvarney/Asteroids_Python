@@ -57,6 +57,9 @@ Before committing, run Ruff and the tests. Run the web test after changing the m
 ### Developer mode
 `--level N` or `--dev` on desktop, `?level=N` or `?dev` on the web (`dev.py`). On the title screen Up and Down pick the starting level. In play, N and B change level and I toggles invincibility. Scores are not saved.
 
+### Shield
+From `SHIELD_FROM_LEVEL`, holding Down raises it. A hit breaks the asteroid and costs charge instead of a life. Its numbers are in `constants.py`.
+
 ### Sprites
 - `Sprite.pos` is the top-left corner. Use `pos_center` for geometry, and `wrapped_dist` since the screen wraps.
 - Sprites wrap at the edges unless created with `wraps=False`, as missiles are.
