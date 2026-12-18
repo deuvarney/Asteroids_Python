@@ -23,7 +23,7 @@ Planned work is tracked in the [issues](https://github.com/deuvarney/Asteroids_P
 | Thrust | Up arrow |
 | Fire | Space |
 | Shield (from level 2) | Hold Down arrow |
-| Pause / resume | P or Esc |
+| Pause / resume | P or Esc (also pauses when you leave the window) |
 | Enter initials for a high score | Letters or numbers, then Enter |
 | Leave the game over screen | Click or Enter |
 

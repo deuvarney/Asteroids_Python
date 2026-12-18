@@ -135,6 +135,16 @@ def test_start_with_the_keyboard(running):
     play(running, script)
 
 
+def test_losing_focus_pauses(running):
+    async def script(player):
+        await player.click()
+        pygame.event.post(pygame.event.Event(pygame.WINDOWFOCUSLOST))
+        await player.frames(2)
+        assert running.state is State.PAUSED
+
+    play(running, script)
+
+
 def test_pause_and_resume(running):
     async def script(player):
         await player.click()

@@ -328,3 +328,19 @@ def test_leaving_the_game_over_screen_does_not_start_a_game(game):
     game.end_game()
     game.handle_keydown(key(pygame.KEYDOWN, pygame.K_RETURN))
     assert game.state is State.TITLE
+
+
+def test_leaving_the_window_pauses_and_releases_the_keys(game):
+    start(game)
+    game.handle_keydown(key(pygame.KEYDOWN, pygame.K_UP))
+    game.handle_focus_lost()
+    assert game.state is State.PAUSED
+    assert not game.held_keys
+
+    game.handle_focus_lost()
+    assert game.state is State.PAUSED, "leaving again must not resume"
+
+
+def test_leaving_the_window_elsewhere_changes_nothing(game):
+    game.handle_focus_lost()
+    assert game.state is State.TITLE

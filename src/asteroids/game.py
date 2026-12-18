@@ -231,6 +231,13 @@ class AsteroidsGame:
             pygame.mixer.unpause()
             pygame.mixer.music.unpause()
 
+    def handle_focus_lost(self):
+        """Pause when the window is left, so nothing happens while nobody is watching."""
+        # The releases of any keys still held may never arrive.
+        self.held_keys.clear()
+        if self.state is State.PLAYING:
+            self.toggle_pause()
+
     def handle_keydown(self, event):
         if self.new_entry:
             self.type_initials(event.key)
@@ -604,6 +611,8 @@ class AsteroidsGame:
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     exit()
+                elif event.type == pygame.WINDOWFOCUSLOST:
+                    self.handle_focus_lost()
                 elif event.type == pygame.KEYDOWN:
                     self.handle_keydown(event)
                 elif event.type == pygame.KEYUP:

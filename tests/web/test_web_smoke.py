@@ -103,4 +103,10 @@ def test_web_build_starts_and_keeps_running(site, tmp_path):
         page.keyboard.press("p", delay=200)
         page.wait_for_timeout(500)
         assert page.screenshot() != paused, "the game loop stopped"
+
+        page.evaluate("window.dispatchEvent(new FocusEvent('blur'))")
+        page.wait_for_timeout(500)
+        left = page.screenshot()
+        page.wait_for_timeout(500)
+        assert page.screenshot() == left, "leaving the window did not pause the game"
         browser.close()
