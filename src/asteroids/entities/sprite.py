@@ -64,7 +64,9 @@ class Sprite:
         info: ImageInfo,
         sound: mixer.Sound | None = None,
         angle_vel_multi: int = 10,
+        wraps: bool = True,
     ):
+        self.wraps = wraps
         self.pos = [pos[0], pos[1]]
         self.vel = [vel[0], vel[1]]
         self.angle = ang
@@ -125,10 +127,16 @@ class Sprite:
         # update angle
         self.angle = (self.angle + round(self.angle_vel * self.angle_velocity_multiplier)) % 360
 
-        # Move, wrapping when the center leaves the screen
         center_x, center_y = self.pos_center
-        self.pos[0] = (center_x + self.vel[0]) % WIDTH - self.image_center[0]
-        self.pos[1] = (center_y + self.vel[1]) % HEIGHT - self.image_center[1]
+        center_x += self.vel[0]
+        center_y += self.vel[1]
+        off_screen = not (0 <= center_x < WIDTH and 0 <= center_y < HEIGHT)
+        if off_screen and self.wraps:
+            center_x, center_y = center_x % WIDTH, center_y % HEIGHT
+        self.pos[0] = center_x - self.image_center[0]
+        self.pos[1] = center_y - self.image_center[1]
+        if off_screen and not self.wraps:
+            return True
 
         self.age += 1
         if self.age >= self.lifespan:

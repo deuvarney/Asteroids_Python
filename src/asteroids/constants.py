@@ -26,13 +26,17 @@ SHIP_NAMES = ("arrow", "scout", "interceptor", "vanguard", "crescent", "classic"
 INITIAL_LIVES = 3
 INITIAL_SCORE = 0
 
-# ASTEROID constants
-ASTEROID_ACC_MULTIPLIER = 0.2
-ASTEROID_ACC_ADJUSTMENT = 0.1
-ASTEROID_SPAWN_MIN_COUNT = 2
-ASTEROID_SPAWN_MIN_DISTANCE = 100
-ASTEROID_VELOCITY_MULTIPLIER = 0.6
-ASTEROID_VELOCITY_ADJUSTMENT = 0.3
+# Asteroid constants. Sizes and level rules are in levels.py.
+ASTEROID_MIN_SPEED = 0.4
+ASTEROID_MAX_SPEED = 1.0
+ASTEROID_MAX_SPIN = 0.1
+ASTEROID_SPAWN_MIN_DISTANCE = 150
+
+# Level constants
+LEVEL_BANNER_STEPS = 2 * FPS
+# How long the ship can't be hit after losing a life or when a level's asteroids appear.
+INVULNERABLE_STEPS = 2 * FPS
+BLINK_STEPS = 8
 
 # Ship constants
 SHIP_THRUST_FADE_IN_TIME = 500
@@ -45,6 +49,8 @@ SHIP_VELOCITY_MULTIPLIER = 0.98
 # Missile constants
 MISSILE_SIZE = 10
 MISSILE_SPEED = 6
+# In steps. Together with the speed, this sets the range.
+MISSILE_LIFESPAN = 50
 
 # Sound constants
 SOUNDTRACK_FADE_IN_TIME = 500
@@ -52,4 +58,3 @@ SOUNDTRACK_FADE_OUT_TIME = 1500
 
 # Other constants
 DEBRIS_SCROLL_SPEED = 0.25
-ROCK_SPAWN_INTERVAL_FRAMES = 2 * FPS

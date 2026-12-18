@@ -6,8 +6,9 @@ import pygame
 import pytest
 
 from asteroids.constants import HEIGHT, INITIAL_LIVES, INITIAL_SCORE, WIDTH
-from asteroids.entities.sprite import Sprite
+from asteroids.entities.asteroid import Asteroid
 from asteroids.game import State
+from asteroids.levels import SMALL
 
 
 class Player:
@@ -83,15 +84,17 @@ def test_game_over_and_restart(running):
         await player.click()
         running.score = 5
         running.lives = 1
-        rock = Sprite(
-            list(running.my_ship.pos),
-            [0, 0],
-            0,
-            0,
-            running.assets.asteroid_image,
-            running.assets.asteroid_info,
+        size = SMALL
+        running.rock_group.add(
+            Asteroid(
+                running.my_ship.pos_center,
+                [0, 0],
+                0,
+                size,
+                running.assets.asteroid_images[size],
+                running.assets.asteroid_infos[size],
+            )
         )
-        running.rock_group.add(rock)
         await player.frames(2)
         assert running.state is State.GAME_OVER
 

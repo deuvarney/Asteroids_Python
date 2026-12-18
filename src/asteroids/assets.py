@@ -4,8 +4,9 @@ from typing import NamedTuple
 
 import pygame
 
-from asteroids.constants import HEIGHT, SHIP_NAMES, WIDTH
+from asteroids.constants import HEIGHT, MISSILE_LIFESPAN, SHIP_NAMES, WIDTH
 from asteroids.image_info import ImageInfo
+from asteroids.levels import SIZES, AsteroidSize
 
 ASSET_DIR = Path(__file__).resolve().parent.parent / "assets"
 
@@ -21,11 +22,11 @@ class Assets:
     nebula_image: pygame.Surface
     ship_info: ImageInfo
     ship_skins: dict[str, ShipImages]
-    title_font_path: str
+    font_path: str
     missile_info: ImageInfo
     missile_image: pygame.Surface
-    asteroid_info: ImageInfo
-    asteroid_image: pygame.Surface
+    asteroid_infos: dict[AsteroidSize, ImageInfo]
+    asteroid_images: dict[AsteroidSize, pygame.Surface]
     explosion_info: ImageInfo
     explosion_image: pygame.Surface
     soundtrack_path: str
@@ -67,12 +68,18 @@ def load_assets() -> Assets:
     ship_skins = {name: _ship(name, ship_info) for name in SHIP_NAMES}
 
     # missile image - shot1.png, shot2.png, shot3.png
-    missile_info = ImageInfo([5, 5], [10, 10], 3, 75)
+    missile_info = ImageInfo([5, 5], [10, 10], 3, MISSILE_LIFESPAN)
     missile_image = _image("shot2.png")
 
     # asteroid images - asteroid_blue.png, asteroid_brown.png, asteroid_blend.png
-    asteroid_info = ImageInfo([45, 45], [90, 90], 40)
     asteroid_image = _image("asteroid_blue.png")
+    asteroid_images = {
+        size: pygame.transform.smoothscale(asteroid_image, (size.pixels, size.pixels))
+        for size in SIZES
+    }
+    asteroid_infos = {
+        size: ImageInfo([size.pixels // 2] * 2, [size.pixels] * 2, size.radius) for size in SIZES
+    }
 
     # animated explosion - explosion_orange.png, explosion_blue.png, explosion_blue2.png, explosion_alpha.png
     explosion_info = ImageInfo([64, 64], [128, 128], 17, 24, True)
@@ -92,11 +99,11 @@ def load_assets() -> Assets:
         nebula_image=nebula_image,
         ship_info=ship_info,
         ship_skins=ship_skins,
-        title_font_path=str(ASSET_DIR / "fonts" / "Audiowide-Regular.ttf"),
+        font_path=str(ASSET_DIR / "fonts" / "Audiowide-Regular.ttf"),
         missile_info=missile_info,
         missile_image=missile_image,
-        asteroid_info=asteroid_info,
-        asteroid_image=asteroid_image,
+        asteroid_infos=asteroid_infos,
+        asteroid_images=asteroid_images,
         explosion_info=explosion_info,
         explosion_image=explosion_image,
         soundtrack_path=soundtrack_path,

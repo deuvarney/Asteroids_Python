@@ -3,25 +3,47 @@ import pytest
 from conftest import step
 
 from asteroids.constants import (
-    ASTEROID_SPAWN_MIN_COUNT,
+    ASTEROID_SPAWN_MIN_DISTANCE,
     FPS,
     HEIGHT,
     INITIAL_LIVES,
+    INVULNERABLE_STEPS,
+    LEVEL_BANNER_STEPS,
     MAX_STEPS_PER_FRAME,
-    ROCK_SPAWN_INTERVAL_FRAMES,
+    MISSILE_LIFESPAN,
     SHIP_NAMES,
     WIDTH,
 )
+from asteroids.entities.asteroid import Asteroid
 from asteroids.entities.sprite import Sprite
 from asteroids.game import State
+from asteroids.levels import (
+    BREAKS_INTO,
+    LARGE,
+    MAX_LEVEL_ASTEROIDS,
+    MAX_LEVEL_SPEED,
+    SIZES,
+    SMALL,
+    level,
+)
+from asteroids.utils import wrapped_dist
 
 
-def add_rock(game, center):
-    info = game.assets.asteroid_info
-    pos = [center[0] - info.get_center()[0], center[1] - info.get_center()[1]]
-    rock = Sprite(pos, [0, 0], 0, 0, game.assets.asteroid_image, info)
+def add_rock(game, center, size=LARGE):
+    rock = Asteroid(
+        center,
+        [0, 0],
+        0,
+        size,
+        game.assets.asteroid_images[size],
+        game.assets.asteroid_infos[size],
+    )
     game.rock_group.add(rock)
     return rock
+
+
+def sizes(game):
+    return sorted(rock.size.name for rock in game.rock_group)
 
 
 def start(game):
@@ -35,23 +57,44 @@ def test_click_on_splash_starts_the_game(game):
     assert game.state is State.PLAYING
 
 
-def test_missile_hit_scores_and_removes_the_rock(game):
-    start(game)
-    add_rock(game, (100, 100))
-    missile = Sprite([95, 95], [0, 0], 0, 0, game.assets.missile_image, game.assets.missile_info)
+def shoot(game, center):
+    info = game.assets.missile_info
+    position = [center[0] - info.get_center()[0], center[1] - info.get_center()[1]]
+    missile = Sprite(position, [0, 0], 0, 0, game.assets.missile_image, info, wraps=False)
     game.missile_group.add(missile)
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_a_shot_scores_by_size_and_breaks_the_rock(game, size):
+    start(game)
+    add_rock(game, (100, 100), size)
+    shoot(game, (100, 100))
     step(game)
-    assert game.score == 1
-    assert not game.rock_group and not game.missile_group
+    assert game.score == size.points
+    assert not game.missile_group
+    smaller = BREAKS_INTO[size]
+    assert sizes(game) == ([smaller.name] * 2 if smaller else [])
     assert len(game.explosion_group) == 1
 
 
-def test_ship_collision_costs_a_life(game):
+def test_ship_collision_costs_a_life_and_grants_a_moment_of_safety(game):
     start(game)
-    add_rock(game, game.my_ship.pos_center)
+    step(game, LEVEL_BANNER_STEPS)
+    game.rock_group.clear()
+    game.invulnerable_steps = 0
+    add_rock(game, (50, 50))  # Stops the level from counting as cleared.
+
+    add_rock(game, game.my_ship.pos_center, SMALL)
     step(game)
     assert game.lives == INITIAL_LIVES - 1
-    assert not game.rock_group
+    assert game.score == 0
+
+    add_rock(game, game.my_ship.pos_center, SMALL)
+    step(game, INVULNERABLE_STEPS)
+    assert game.lives == INITIAL_LIVES - 1
+    add_rock(game, game.my_ship.pos_center, SMALL)
+    step(game)
+    assert game.lives == INITIAL_LIVES - 2
 
 
 def test_losing_the_last_life_ends_the_game(game):
@@ -67,30 +110,69 @@ def test_losing_the_last_life_ends_the_game(game):
 def test_missiles_expire(game):
     start(game)
     game.missile_group.add(
-        Sprite([0, 0], [1, 0], 0, 0, game.assets.missile_image, game.assets.missile_info)
+        Sprite([100, 100], [1, 0], 0, 0, game.assets.missile_image, game.assets.missile_info)
     )
-    step(game, game.assets.missile_info.get_lifespan())
+    step(game, MISSILE_LIFESPAN - 1)
+    assert game.missile_group
+    step(game)
     assert not game.missile_group
 
 
-def test_spawner_stops_at_the_maximum(game):
-    for _ in range(200):
-        game.asteroid_spawner()
-    assert len(game.rock_group) == ASTEROID_SPAWN_MIN_COUNT + 1
-
-
-def test_rocks_spawn_on_an_interval_while_playing(game, monkeypatch):
-    spawns = []
-    monkeypatch.setattr(game, "asteroid_spawner", lambda: spawns.append(1))
-
-    step(game, ROCK_SPAWN_INTERVAL_FRAMES)
-    assert not spawns, "nothing spawns before the game starts"
-
+def test_missiles_disappear_off_the_screen(game):
     start(game)
-    step(game, ROCK_SPAWN_INTERVAL_FRAMES - 1)
-    assert not spawns
+    game.my_ship.pos[0] = WIDTH - 100
+    game.handle_keydown(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE))
+    step(game, 20)
+    assert not game.missile_group
+
+
+def test_a_ship_on_the_edge_fires_from_its_visible_nose(game):
+    start(game)
+    game.my_ship.pos[0] = WIDTH - 55  # center 10 pixels from the right edge
+    game.handle_keydown(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE))
+    (missile,) = game.missile_group
+    assert 0 <= missile.pos_center[0] < 100
+
+
+def test_a_level_starts_with_a_banner_then_its_asteroids(game):
+    start(game)
+    assert game.level.number == 1
+    step(game, LEVEL_BANNER_STEPS - 1)
+    assert not game.rock_group
     step(game)
-    assert len(spawns) == 1
+    assert sizes(game) == ["large"] * 3
+    for rock in game.rock_group:
+        distance = wrapped_dist(rock.pos_center, game.my_ship.pos_center)
+        assert distance >= ASTEROID_SPAWN_MIN_DISTANCE - 0.001
+
+
+def test_clearing_a_level_pays_a_bonus_and_starts_the_next(game):
+    start(game)
+    step(game, LEVEL_BANNER_STEPS)
+    game.rock_group.clear()
+    step(game)
+    assert game.level.number == 2
+    assert game.score == level(1).bonus
+    step(game, LEVEL_BANNER_STEPS)
+    assert len(game.rock_group) == level(2).asteroids
+
+
+def test_levels_get_harder_up_to_a_limit():
+    assert [level(n).asteroids for n in (1, 2, 3)] == [3, 4, 4]
+    assert level(1).speed < level(2).speed < level(3).speed
+    assert level(100).asteroids == MAX_LEVEL_ASTEROIDS
+    assert level(100).speed == MAX_LEVEL_SPEED
+
+
+def test_a_whole_large_asteroid_takes_seven_shots(game):
+    start(game)
+    add_rock(game, (100, 100))
+    shots = 0
+    while game.rock_group:
+        shoot(game, next(iter(game.rock_group)).pos_center)
+        step(game)
+        shots += 1
+    assert shots == 7
 
 
 @pytest.mark.parametrize("fps", [20, 30, 60, 144])

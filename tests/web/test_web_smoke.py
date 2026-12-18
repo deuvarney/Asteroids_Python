@@ -63,7 +63,7 @@ def test_web_build_starts_and_keeps_running(site, tmp_path):
     with sync_api.sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         page = browser.new_page(viewport={"width": WIDTH, "height": HEIGHT})
-        saved = json.dumps([{"score": 88888, "date": "2000-01-01", "initials": "WWW"}])
+        saved = json.dumps([{"score": 88888, "date": "2000-01-01", "initials": "WWW", "level": 9}])
         page.add_init_script(f"localStorage.setItem({STORAGE_KEY!r}, {saved!r})")
         page.goto(site)
         title = page.locator("#game-title")

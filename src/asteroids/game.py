@@ -8,20 +8,20 @@ from pygame import Surface
 
 from asteroids.assets import load_assets
 from asteroids.constants import (
-    ASTEROID_ACC_ADJUSTMENT,
-    ASTEROID_ACC_MULTIPLIER,
-    ASTEROID_SPAWN_MIN_COUNT,
+    ASTEROID_MAX_SPEED,
+    ASTEROID_MAX_SPIN,
+    ASTEROID_MIN_SPEED,
     ASTEROID_SPAWN_MIN_DISTANCE,
-    ASTEROID_VELOCITY_ADJUSTMENT,
-    ASTEROID_VELOCITY_MULTIPLIER,
+    BLINK_STEPS,
     DEBRIS_SCROLL_SPEED,
     FPS,
     GAME_TITLE,
     HEIGHT,
     INITIAL_LIVES,
     INITIAL_SCORE,
+    INVULNERABLE_STEPS,
+    LEVEL_BANNER_STEPS,
     MAX_STEPS_PER_FRAME,
-    ROCK_SPAWN_INTERVAL_FRAMES,
     SHIP_NAMES,
     SOUNDTRACK_FADE_IN_TIME,
     SOUNDTRACK_FADE_OUT_TIME,
@@ -31,8 +31,10 @@ from asteroids.constants import (
     STEP_MS,
     WIDTH,
 )
+from asteroids.entities.asteroid import Asteroid
 from asteroids.entities.ship import Ship
 from asteroids.entities.sprite import Sprite
+from asteroids.levels import BREAKS_INTO, LARGE, AsteroidSize, level
 from asteroids.scores import INITIALS_LENGTH, Entry, Scoreboard, default_storage
 from asteroids.utils import wrapped_dist
 
@@ -56,10 +58,10 @@ class AsteroidsGame:
         self.screen: Surface = pygame.display.set_mode((WIDTH, HEIGHT), 0, 32)
         self.assets = load_assets()
         self.clock = pygame.time.Clock()
-        self.font = pygame.font.SysFont("arial", 22)
-        self.large_font = pygame.font.Font(self.assets.title_font_path, 46)
-        self.label_font = pygame.font.Font(self.assets.title_font_path, 22)
-        self.small_font = pygame.font.SysFont("arial", 18)
+        self.font = pygame.font.Font(self.assets.font_path, 18)
+        self.large_font = pygame.font.Font(self.assets.font_path, 44)
+        self.label_font = pygame.font.Font(self.assets.font_path, 22)
+        self.small_font = pygame.font.Font(self.assets.font_path, 13)
         self.shade = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
         self.shade.fill((0, 0, 0, 150))
         self.splash_rect = pygame.Rect((0, 0), SPLASH_SIZE)
@@ -85,9 +87,11 @@ class AsteroidsGame:
         """Put the ship, sprites and counters back to how a new game starts."""
         self.score = INITIAL_SCORE
         self.lives = INITIAL_LIVES
-        self.frames_since_spawn = 0
+        self.level = level(1)
+        self.banner_steps = 0
+        self.invulnerable_steps = 0
         self.my_ship = self.make_ship()
-        self.rock_group: set[Sprite] = set()
+        self.rock_group: set[Asteroid] = set()
         self.missile_group: set[Sprite] = set()
         self.explosion_group: set[Sprite] = set()
 
@@ -112,7 +116,50 @@ class AsteroidsGame:
         self.reset()
         self.new_entry = self.last_entry = None
         self.state = State.PLAYING
+        self.start_level(1)
         pygame.mixer.music.play(loops=-1, fade_ms=SOUNDTRACK_FADE_IN_TIME)
+
+    def start_level(self, number: int):
+        """Show the level banner. Its asteroids appear when the banner goes away."""
+        self.level = level(number)
+        self.banner_steps = LEVEL_BANNER_STEPS
+
+    def spawn_wave(self):
+        for _ in range(self.level.asteroids):
+            self.rock_group.add(self.make_asteroid(self.random_safe_position(), LARGE))
+
+    def random_safe_position(self):
+        """A random point away from the ship."""
+        while True:
+            point = (random.uniform(0, WIDTH), random.uniform(0, HEIGHT))
+            if wrapped_dist(point, self.my_ship.pos_center) >= ASTEROID_SPAWN_MIN_DISTANCE:
+                return point
+
+    def make_asteroid(self, center, size: AsteroidSize, direction: float | None = None):
+        if direction is None:
+            direction = random.uniform(0, math.tau)
+        speed = random.uniform(ASTEROID_MIN_SPEED, ASTEROID_MAX_SPEED)
+        speed *= size.speed * self.level.speed
+        return Asteroid(
+            center,
+            [math.cos(direction) * speed, math.sin(direction) * speed],
+            random.uniform(-ASTEROID_MAX_SPIN, ASTEROID_MAX_SPIN),
+            size,
+            self.assets.asteroid_images[size],
+            self.assets.asteroid_infos[size],
+        )
+
+    def break_asteroid(self, rock: Asteroid):
+        """Remove an asteroid, leaving two smaller ones unless it was the smallest."""
+        self.rock_group.discard(rock)
+        smaller = BREAKS_INTO[rock.size]
+        if smaller is None:
+            return
+        heading = math.atan2(rock.vel[1], rock.vel[0])
+        # The pieces fly apart, one to each side of the old heading.
+        for side in (-1, 1):
+            direction = heading + side * random.uniform(math.pi / 6, math.pi / 2)
+            self.rock_group.add(self.make_asteroid(rock.pos_center, smaller, direction))
 
     def end_game(self):
         self.state = State.GAME_OVER
@@ -121,7 +168,7 @@ class AsteroidsGame:
         self.my_ship.set_thrust(False, self.assets.ship_thrust_sound)
         pygame.mixer.music.fadeout(SOUNDTRACK_FADE_OUT_TIME)
         # Saved straight away, so closing the game can't lose it.
-        self.new_entry = self.last_entry = self.scoreboard.add(self.score)
+        self.new_entry = self.last_entry = self.scoreboard.add(self.score, self.level.number)
 
     def type_initials(self, key: int):
         entry = self.new_entry
@@ -174,17 +221,21 @@ class AsteroidsGame:
 
     def fire_missile(self):
         missile_details = self.my_ship.shoot(self.assets.missile_info)
-        self.missile_group.add(
-            Sprite(
-                missile_details.position,
-                missile_details.velocity,
-                missile_details.angle,
-                missile_details.angle_velocity,
-                self.assets.missile_image,
-                self.assets.missile_info,
-                self.assets.missile_sound,
-            )
+        missile = Sprite(
+            missile_details.position,
+            missile_details.velocity,
+            missile_details.angle,
+            missile_details.angle_velocity,
+            self.assets.missile_image,
+            self.assets.missile_info,
+            self.assets.missile_sound,
+            wraps=False,
         )
+        # The nose of a ship crossing an edge is drawn on the other side, so fire from there.
+        center_x, center_y = missile.pos_center
+        missile.pos[0] += center_x % WIDTH - center_x
+        missile.pos[1] += center_y % HEIGHT - center_y
+        self.missile_group.add(missile)
 
     def handle_mouseclick(self, pos):
         if self.new_entry:
@@ -225,36 +276,81 @@ class AsteroidsGame:
         self.apply_controls()
         self.my_ship.update()
 
-        if self.group_collide(self.rock_group, self.my_ship):
-            self.lives -= 1
-            if self.lives == 0:
-                self.end_game()
-                return
+        if self.invulnerable_steps:
+            self.invulnerable_steps -= 1
+        elif self.check_ship_hit():
+            return
+        self.check_missile_hits()
+        self.update_level()
 
-        self.score += self.rock_missile_group_collide()
+    def check_ship_hit(self) -> bool:
+        """Handle an asteroid hitting the ship. Returns True if that ended the game."""
+        rock = self.first_collision(self.rock_group, self.my_ship)
+        if rock is None:
+            return False
+        self.explode(self.my_ship)
+        self.break_asteroid(rock)
+        self.lives -= 1
+        if self.lives == 0:
+            self.end_game()
+            return True
+        self.invulnerable_steps = INVULNERABLE_STEPS
+        return False
 
-        # pygame.time.set_timer is not available in the browser, so count steps.
-        self.frames_since_spawn += 1
-        if self.frames_since_spawn >= ROCK_SPAWN_INTERVAL_FRAMES:
-            self.frames_since_spawn = 0
-            self.asteroid_spawner()
+    def check_missile_hits(self):
+        for rock in list(self.rock_group):
+            missile = self.first_collision(self.missile_group, rock)
+            if missile:
+                self.missile_group.discard(missile)
+                self.explode(rock)
+                self.break_asteroid(rock)
+                self.score += rock.size.points
+
+    def update_level(self):
+        # Asteroids are spawned from a step count, as pygame's timers don't work in the browser.
+        if self.banner_steps:
+            self.banner_steps -= 1
+            if not self.banner_steps:
+                self.spawn_wave()
+                self.invulnerable_steps = INVULNERABLE_STEPS
+        elif not self.rock_group:
+            self.score += self.level.bonus
+            self.start_level(self.level.number + 1)
+
+    def first_collision(self, group: set, other: Sprite):
+        return next((sprite for sprite in group if sprite.collide(other)), None)
+
+    def explode(self, target: Sprite):
+        info = self.assets.explosion_info
+        position = [target.pos_center[i] - info.get_center()[i] for i in (0, 1)]
+        self.explosion_group.add(
+            Sprite(
+                position,
+                target.vel,
+                0,
+                0,
+                self.assets.explosion_image,
+                info,
+                self.assets.explosion_sound,
+            )
+        )
 
     def draw(self):
         self.screen.blit(self.assets.nebula_image, (0, 0))
         self.screen.blit(self.assets.debris_image, (self.wtime - WIDTH, 0))  # Debris offset image
         self.screen.blit(self.assets.debris_image, (self.wtime, 0))  # Debris image
 
-        self.screen.blit(self.font.render("Lives", True, WHITE), (50, 50))
-        self.screen.blit(self.font.render("Score", True, WHITE), (680, 50))
-        self.screen.blit(self.font.render(str(self.lives), True, WHITE), (50, 80))
-        self.screen.blit(self.font.render(str(self.score), True, WHITE), (680, 80))
-
-        if self.state in (State.PLAYING, State.PAUSED):
+        blinked_off = (self.invulnerable_steps // BLINK_STEPS) % 2 == 1
+        if self.state in (State.PLAYING, State.PAUSED) and not blinked_off:
             self.blit_wrapped(*self.my_ship.draw())
 
         self.draw_sprite_group(self.rock_group)
         self.draw_sprite_group(self.missile_group)
         self.draw_sprite_group(self.explosion_group)
+        self.draw_hud()
+
+        if self.state is State.PLAYING and self.banner_steps:
+            self.draw_banner()
 
         if self.state is State.TITLE:
             self.draw_splash()
@@ -264,6 +360,23 @@ class AsteroidsGame:
         elif self.state is State.GAME_OVER:
             self.draw_game_over()
 
+    def draw_hud(self):
+        """Lives, score and level, drawn over the sprites."""
+        self.screen.blit(self.font.render("Lives", True, WHITE), (50, 50))
+        self.screen.blit(self.font.render("Score", True, WHITE), (680, 50))
+        self.screen.blit(self.font.render(str(self.lives), True, WHITE), (50, 80))
+        self.screen.blit(self.font.render(str(self.score), True, WHITE), (680, 80))
+
+        if self.state is not State.TITLE:
+            self.draw_centered(self.font, f"Level {self.level.number}", 60, WHITE)
+
+    def draw_banner(self):
+        number = self.level.number
+        self.draw_centered(self.large_font, f"LEVEL {number}", 180, TITLE_COLOR)
+        if number > 1:
+            bonus = level(number - 1).bonus
+            self.draw_centered(self.font, f"Level clear  +{bonus}", 225, CYAN)
+
     def make_splash_panel(self) -> Surface:
         """The parts of the title screen that don't change."""
         panel = Surface(SPLASH_SIZE, pygame.SRCALPHA)
@@ -272,10 +385,10 @@ class AsteroidsGame:
         pygame.draw.rect(panel, (*CYAN, 150), area, width=2, border_radius=20)
 
         size = 56
-        font = pygame.font.Font(self.assets.title_font_path, size)
+        font = pygame.font.Font(self.assets.font_path, size)
         while font.size(GAME_TITLE)[0] > area.width - 40 and size > 12:
             size -= 2
-            font = pygame.font.Font(self.assets.title_font_path, size)
+            font = pygame.font.Font(self.assets.font_path, size)
         title = font.render(GAME_TITLE, True, TITLE_COLOR)
         # A soft glow: the title in color, blurred by shrinking and enlarging it.
         glow = font.render(GAME_TITLE, True, CYAN)
@@ -310,12 +423,13 @@ class AsteroidsGame:
             typed = self.new_entry.initials.ljust(INITIALS_LENGTH, "_")
             self.draw_message(
                 "NEW HIGH SCORE",
-                f"Score: {self.score}",
+                f"Score: {self.score}   Level: {self.level.number}",
                 f"Initials: {' '.join(typed)}",
                 "Press Enter to save",
             )
         else:
-            self.draw_message("GAME OVER", f"Score: {self.score}", "Click or press Enter")
+            reached = f"Score: {self.score}   Level: {self.level.number}"
+            self.draw_message("GAME OVER", reached, "Click or press Enter")
         self.draw_scores(400)
 
     def draw_scores(self, top: int):
@@ -326,9 +440,10 @@ class AsteroidsGame:
         for rank, entry in enumerate(self.scoreboard.entries, start=1):
             color = HIGHLIGHT if entry is self.last_entry else WHITE
             y = top + 6 + rank * 21
-            columns = (f"{rank}.", entry.initials or "---", str(entry.score), entry.date)
+            initials = entry.initials or "---"
+            columns = (f"{rank}.", initials, str(entry.score), f"L{entry.level}", entry.date)
             # Fixed column positions, as distances from the middle of the screen.
-            for offset, column in zip((-120, -85, 0, 45), columns, strict=True):
+            for offset, column in zip((-150, -118, -40, 30, 75), columns, strict=True):
                 text = self.small_font.render(column, True, color)
                 self.screen.blit(text, text.get_rect(midleft=(WIDTH // 2 + offset, y)))
 
@@ -348,7 +463,11 @@ class AsteroidsGame:
 
     def draw_sprite_group(self, group: set[Sprite]):
         for sprite in group:
-            self.blit_wrapped(*sprite.draw())
+            image, position = sprite.draw()
+            if sprite.wraps:
+                self.blit_wrapped(image, position)
+            else:
+                self.screen.blit(image, position)
 
     def blit_wrapped(self, image: Surface, pos):
         """Draw an image, repeating the part that crosses an edge on the opposite side."""
@@ -362,58 +481,6 @@ class AsteroidsGame:
         for sprite in group.copy():
             if sprite.update():
                 group.discard(sprite)
-
-    def asteroid_spawner(self):
-        if len(self.rock_group) <= ASTEROID_SPAWN_MIN_COUNT:
-            rock_pos = [random.randrange(0, WIDTH), random.randrange(0, HEIGHT)]
-            rock_vel = [
-                random.random() * ASTEROID_VELOCITY_MULTIPLIER - ASTEROID_VELOCITY_ADJUSTMENT,
-                random.random() * ASTEROID_VELOCITY_MULTIPLIER - ASTEROID_VELOCITY_ADJUSTMENT,
-            ]
-            rock_acc_vel = random.random() * ASTEROID_ACC_MULTIPLIER - ASTEROID_ACC_ADJUSTMENT
-            new_rock = Sprite(
-                rock_pos,
-                rock_vel,
-                0,
-                rock_acc_vel,
-                self.assets.asteroid_image.subsurface(
-                    (0, 0, *self.assets.asteroid_image.get_size())
-                ),
-                self.assets.asteroid_info,
-            )
-            distance = wrapped_dist(new_rock.pos_center, self.my_ship.pos_center)
-            if distance > ASTEROID_SPAWN_MIN_DISTANCE:
-                self.rock_group.add(new_rock)
-
-    def group_collide(self, group: set[Sprite], other_object: Sprite):
-        for obj in set(group):
-            if obj.collide(other_object):
-                group.discard(obj)
-                centered_explosion_pos = [
-                    other_object.pos_center[0] - self.assets.explosion_info.get_center()[0],
-                    other_object.pos_center[1] - self.assets.explosion_info.get_center()[1],
-                ]
-                self.explosion_group.add(
-                    Sprite(
-                        centered_explosion_pos,
-                        other_object.vel,
-                        0,
-                        0,
-                        self.assets.explosion_image,
-                        self.assets.explosion_info,
-                        self.assets.explosion_sound,
-                    )
-                )
-                return True
-        return False
-
-    def rock_missile_group_collide(self):
-        collisions_count = 0
-        for rock in set(self.rock_group):
-            if self.group_collide(self.missile_group, rock):
-                self.rock_group.discard(rock)
-                collisions_count += 1
-        return collisions_count
 
     async def run(self):
         while True:

@@ -11,7 +11,7 @@ import pygame
 MAX_ENTRIES = 5
 INITIALS_LENGTH = 3
 # Bump the version if scoring rules change, so old scores aren't compared with new ones.
-STORAGE_KEY = "asteroids.scores.v1"
+STORAGE_KEY = "asteroids.scores.v2"
 
 
 @dataclass(eq=False)  # Entries with equal values are still different games.
@@ -19,6 +19,7 @@ class Entry:
     score: int
     date: str
     initials: str = ""
+    level: int = 1
 
 
 class FileStorage:
@@ -76,7 +77,12 @@ class Scoreboard:
             if text is None:
                 return []
             entries = [
-                Entry(int(item["score"]), str(item["date"]), str(item["initials"]))
+                Entry(
+                    int(item["score"]),
+                    str(item["date"]),
+                    str(item["initials"]),
+                    int(item["level"]),
+                )
                 for item in json.loads(text)
             ]
         except Exception as error:  # Unreadable storage or damaged data.
@@ -95,11 +101,11 @@ class Scoreboard:
             return False
         return len(self.entries) < MAX_ENTRIES or score > self.entries[-1].score
 
-    def add(self, score: int) -> Entry | None:
+    def add(self, score: int, level: int = 1) -> Entry | None:
         """Record a score and save. Returns the new entry, or None if it didn't make the table."""
         if not self.qualifies(score):
             return None
-        entry = Entry(score, date.today().isoformat())
+        entry = Entry(score, date.today().isoformat(), level=level)
         # An earlier score stays ahead of a later one that ties it.
         position = sum(existing.score >= score for existing in self.entries)
         self.entries.insert(position, entry)
