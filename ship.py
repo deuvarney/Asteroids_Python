@@ -1,8 +1,18 @@
 from pygame import Surface, mixer
+
+from constants import (
+    COORDINATE,
+    MISSILE_SPEED,
+    SHIP_THRUST_FADE_IN_TIME,
+    SHIP_THRUST_FADE_OUT_TIME,
+    SHIP_THRUST_MULTIPLIER,
+    SHIP_TURN_SPEED,
+    SHIP_VELOCITY_MULTIPLIER,
+    VELOCITY,
+)
 from image_info import ImageInfo
-from constants import *
+from sprite import Sprite, Sprite_Image_Pos, Sprite_Pos_Details
 from utils import angle_to_vector
-from sprite import Sprite_Image_Pos, Sprite_Pos_Details, Sprite
 
 
 class Ship(Sprite):

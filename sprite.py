@@ -1,9 +1,11 @@
 from dataclasses import dataclass
-from typing import NamedTuple, Optional
+from typing import NamedTuple
+
 from pygame import Surface, mixer
+
+from constants import COORDINATE, HEIGHT, VELOCITY, WIDTH
 from image_info import ImageInfo
-from constants import COORDINATE, VELOCITY, WIDTH, HEIGHT
-from utils import rot_center, dist
+from utils import dist, rot_center
 
 
 @dataclass
@@ -60,7 +62,7 @@ class Sprite:
         ang_vel: int,
         image: Surface,
         info: ImageInfo,
-        sound: Optional[mixer.Sound] = None,
+        sound: mixer.Sound | None = None,
         angle_vel_multi: int = 10,
     ):
         self.pos = [pos[0], pos[1]]
@@ -79,7 +81,7 @@ class Sprite:
         if sound:
             sound.play()
 
-    def get_rotated_image(self, image: Optional[Surface] = None) -> Surface:
+    def get_rotated_image(self, image: Surface | None = None) -> Surface:
         """
         Returns the image associated with the sprite, rotated by the angle of the sprite.
 

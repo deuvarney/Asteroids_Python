@@ -1,8 +1,8 @@
 import pytest
+from pygame import Surface
 
 from constants import HEIGHT, SHIP_VELOCITY_MULTIPLIER, WIDTH
 from image_info import ImageInfo
-from pygame import Surface
 from sprite import Sprite
 from utils import angle_to_vector, dist
 

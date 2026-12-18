@@ -1,6 +1,7 @@
 import pygame
+
+from constants import HEIGHT, WIDTH
 from image_info import ImageInfo
-from constants import WIDTH, HEIGHT
 
 # art assets created by Kim Lathrop, may be freely re-used in non-commercial projects, please credit Kim
 

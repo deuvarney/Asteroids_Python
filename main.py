@@ -1,19 +1,53 @@
+import asyncio
 import random
-from typing import Set
 
 import pygame
 from pygame import Surface
-from sprite import Sprite
+
+from constants import (
+    ASTEROID_ACC_ADJUSTMENT,
+    ASTEROID_ACC_MULTIPLIER,
+    ASTEROID_SPAWN_MIN_COUNT,
+    ASTEROID_SPAWN_MIN_DISTANCE,
+    ASTEROID_VELOCITY_ADJUSTMENT,
+    ASTEROID_VELOCITY_MULTIPLIER,
+    DEBRIS_SCROLL_SPEED,
+    FPS,
+    HEIGHT,
+    INITIAL_LIVES,
+    INITIAL_SCORE,
+    ROCK_SPAWN_INTERVAL_FRAMES,
+    SOUNDTRACK_FADE_IN_TIME,
+    SOUNDTRACK_FADE_OUT_TIME,
+    WIDTH,
+)
 from ship import Ship
-from utils import *
-from constants import *
-import asyncio
+from sprite import Sprite
+from utils import dist
 
 # TODO: LOOK INTO HOW TO FIX THESE IMPORTS
 pygame.init()
 screen = pygame.display.set_mode((WIDTH, HEIGHT), 0, 32)
 
-from assets import *
+from assets import (  # noqa: E402
+    asteroid_image,
+    asteroid_info,
+    debris_image,
+    explosion_image,
+    explosion_info,
+    explosion_sound,
+    missile_image,
+    missile_info,
+    missile_sound,
+    nebula_image,
+    ship_image_active,
+    ship_image_inactive,
+    ship_info,
+    ship_thrust_sound,
+    soundtrack_path,
+    splash_image,
+    splash_info,
+)
 
 
 class AsteroidsGame:
@@ -171,7 +205,7 @@ class AsteroidsGame:
             if dist(new_rock.pos, self.my_ship.pos) > ASTEROID_SPAWN_MIN_DISTANCE:
                 self.rock_group.add(new_rock)
 
-    def group_collide(self, group: Set[Sprite], other_object: Sprite):
+    def group_collide(self, group: set[Sprite], other_object: Sprite):
         for obj in set(group):
             if obj.collide(other_object):
                 group.discard(obj)

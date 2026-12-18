@@ -31,6 +31,7 @@ uv run python main.py
 
 ## Tests
 ```sh
+uv run ruff check . && uv run ruff format --check .
 uv run pytest                        # unit and end-to-end tests
 uv run --group web pytest -m web     # builds the web version and plays it in a headless browser
 ```

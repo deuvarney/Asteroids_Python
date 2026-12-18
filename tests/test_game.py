@@ -1,9 +1,8 @@
 from conftest import step
 
+import main
 from constants import HEIGHT, INITIAL_LIVES, ROCK_SPAWN_INTERVAL_FRAMES, WIDTH
 from sprite import Sprite
-
-import main
 
 
 def add_rock(game, center):

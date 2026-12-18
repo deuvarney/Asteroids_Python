@@ -1,10 +1,8 @@
-from typing import List
-
 WIDTH = 800
 HEIGHT = 600
 
-COORDINATE = List[int]
-VELOCITY = List[float]
+COORDINATE = list[int]
+VELOCITY = list[float]
 SIZE = COORDINATE
 
 # Display state constants

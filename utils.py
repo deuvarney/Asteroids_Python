@@ -1,4 +1,5 @@
 import math
+
 from pygame import transform
 
 from constants import COORDINATE
@@ -6,7 +7,7 @@ from constants import COORDINATE
 # helper functions to handle 2d transformations
 
 
-def angle_to_vector(angle: int, radius_offset: int = 1, starting_position: COORDINATE = [0, 0]):
+def angle_to_vector(angle: int, radius_offset: int = 1, starting_position: COORDINATE = (0, 0)):
     """
     Converts an angle in degrees to a 2D unit vector.
 

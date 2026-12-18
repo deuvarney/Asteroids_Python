@@ -14,7 +14,7 @@ uv run pytest                                # unit and end-to-end tests, headle
 uv run --group web pytest -m web             # web smoke test, needs network
 ```
 
-There is no linter yet (issue #5). Run the web test after changing the main loop or using a new pygame feature.
+Run `uv run ruff check .` and `uv run ruff format .` before committing. Run the web test after changing the main loop or using a new pygame feature.
 
 ## Layout
 
