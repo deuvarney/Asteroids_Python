@@ -1,38 +1,46 @@
 # Asteroids Game
-A Python implementation of the classic Asteroids game.
+A Python implementation of the classic Asteroids game, built with pygame.
+
+[Play it in your browser](https://deuvarney.github.io/Asteroids_Python)
 
 ## Features
-* A ship that can move around the screen
-* Ability to shoot missiles
-* Randomly spawned asteroids (rocks) that move at varying velocities
-* Collision detection
+* A ship that rotates, thrusts and drifts
+* Missiles
+* Randomly spawned asteroids that move and spin at varying speeds
+* Collision detection, lives and score
+* Music and sound effects
 
-# Controls
-- Ship Movement: Use the left and right arrow keys to move the ship left and right, respectively.
-- Thrust: Press the up arrow key to accelerate the ship forward. **
-- Fire Missiles: Press the space bar to fire missiles at asteroids.**
+Planned work is tracked in the [issues](https://github.com/deuvarney/Asteroids_Python/issues).
 
+## Controls
+| Action | Input |
+|---|---|
+| Start game | Click the splash screen |
+| Rotate | Left / Right arrow |
+| Thrust | Up arrow |
+| Fire | Space |
 
-# Running the Game
-You have two options:
+## Running locally
+You need Python 3.9 to 3.13 (the pinned pygame version has no prebuilt packages for newer releases).
 
-### Option 1: Run Locally To run the game locally, you'll need to set up a Python environment. Here's how:
+```sh
+git clone https://github.com/deuvarney/Asteroids_Python.git
+cd Asteroids_Python
+python -m venv venv
+source venv/bin/activate          # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+python main.py
+```
 
-**Install Python**: Install Python 3.9 or higher from the official website if you haven't already.
+## Web build and deployment
+To build the browser version:
 
-**Create Virtual Environment**: Create a new virtual environment using `python -m venv asteroid-env` (replace "asteroid-env" with your preferred name).
+```sh
+python -m pygbag --build main.py
+```
 
-**Activate Virtual Environment**: Activate the virtual environment by running `source asteroid-env/bin/activate` on Linux/Mac or `astaion-env\Scripts\activate` on Windows.
+The output is in `build/web`. To publish it to GitHub Pages, run the `pygbag_build` workflow from the Actions tab.
 
-**Install Dependencies**: Install the required dependencies from the `requirements.txt` file using `pip install -r requirements.txt`.
-
-**Clone Repository**: Clone this repository and navigate to the project directory.
-
-**Run Game**: Run the game using `python main.py`.
-
-### Option 2: Play Online If you'd rather not set up a local environment, [play the game online](https://deuvarney.github.io/Asteroids_Python).
-
-## Deployment
-To deploy the game on MacOS for distribution, use python setup.py py2app -A for local development or python setup.py py2app for distribution. Note that this requires py2app to be installed.
-
-Enjoy playing Asteroids!
+## Credits
+* Art by Kim Lathrop, free to reuse in non-commercial projects with credit
+* Sounds from sounddogs.com, not to be redistributed (replacement is planned in [#6](https://github.com/deuvarney/Asteroids_Python/issues/6))
