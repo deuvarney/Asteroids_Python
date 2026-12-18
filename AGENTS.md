@@ -62,6 +62,7 @@ From `SHIELD_FROM_LEVEL`, holding Down raises it. A hit breaks the asteroid and 
 
 ### Sprites
 - `Sprite.pos` is the top-left corner. Use `pos_center` for geometry, and `wrapped_dist` since the screen wraps.
+- The ship's hit circle is `SHIP_RADIUS`, the shield's is `SHIELD_RADIUS`. Missiles start at the front of the art, measured when the `Ship` is made.
 - Sprites wrap at the edges unless created with `wraps=False`, as missiles are.
 - Angles are in degrees: 0 points right, positive is counter-clockwise.
 

@@ -4,7 +4,14 @@ from typing import NamedTuple
 
 import pygame
 
-from asteroids.constants import HEIGHT, MISSILE_LIFESPAN, SHIP_NAMES, WIDTH
+from asteroids.constants import (
+    HEIGHT,
+    MISSILE_LIFESPAN,
+    MISSILE_VOLUME,
+    SHIP_NAMES,
+    SHIP_RADIUS,
+    WIDTH,
+)
 from asteroids.image_info import ImageInfo
 from asteroids.levels import SIZES, AsteroidSize
 
@@ -33,6 +40,17 @@ class Assets:
     missile_sound: pygame.mixer.Sound
     ship_thrust_sound: pygame.mixer.Sound
     explosion_sound: pygame.mixer.Sound
+
+    def set_muted(self, muted: bool) -> None:
+        """Silence the music and every sound, or restore their volumes."""
+        volumes = (
+            (self.missile_sound, MISSILE_VOLUME),
+            (self.ship_thrust_sound, 1.0),
+            (self.explosion_sound, 1.0),
+        )
+        for sound, volume in volumes:
+            sound.set_volume(0 if muted else volume)
+        pygame.mixer.music.set_volume(0 if muted else 1.0)
 
 
 def _image(name: str) -> pygame.Surface:
@@ -64,7 +82,7 @@ def load_assets() -> Assets:
     nebula_image = _image("nebula_blue.f2013.png")
 
     # ship images: idle and thrusting frames side by side
-    ship_info = ImageInfo([45, 45], [90, 90], 35)
+    ship_info = ImageInfo([45, 45], [90, 90], SHIP_RADIUS)
     ship_skins = {name: _ship(name, ship_info) for name in SHIP_NAMES}
 
     # missile image - shot1.png, shot2.png, shot3.png
@@ -90,7 +108,7 @@ def load_assets() -> Assets:
     soundtrack_path = str(ASSET_DIR / "sound" / "soundtrack.ogg")
 
     missile_sound = _sound("missile_sound.ogg")
-    missile_sound.set_volume(0.5)
+    missile_sound.set_volume(MISSILE_VOLUME)
     ship_thrust_sound = _sound("thrust.ogg")
     explosion_sound = _sound("explosion.ogg")
 

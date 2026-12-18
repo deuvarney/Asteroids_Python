@@ -48,6 +48,8 @@ from asteroids.utils import wrapped_dist
 
 PAUSE_KEYS = (pygame.K_p, pygame.K_ESCAPE)
 ENTER_KEYS = (pygame.K_RETURN, pygame.K_KP_ENTER)
+QUIT_RUN_KEY = pygame.K_q  # Only while paused.
+MUTE_KEY = pygame.K_m
 WHITE = (255, 255, 255)
 HIGHLIGHT = (255, 215, 80)
 CYAN = (0, 224, 255)
@@ -67,6 +69,7 @@ class AsteroidsGame:
         self.dev = dev or DevOptions()
         self.first_level = self.dev.start_level
         self.invincible = False
+        self.muted = False
         self.screen: Surface = pygame.display.set_mode((WIDTH, HEIGHT), 0, 32)
         self.assets = load_assets()
         self.clock = pygame.time.Clock()
@@ -231,6 +234,21 @@ class AsteroidsGame:
             pygame.mixer.unpause()
             pygame.mixer.music.unpause()
 
+    def quit_to_title(self):
+        """Abandon the run without recording its score."""
+        # Unpause first, so that nothing is left paused for the next run.
+        pygame.mixer.unpause()
+        pygame.mixer.stop()
+        pygame.mixer.music.unpause()
+        pygame.mixer.music.stop()
+        self.held_keys.clear()
+        self.reset()
+        self.state = State.TITLE
+
+    def toggle_mute(self):
+        self.muted = not self.muted
+        self.assets.set_muted(self.muted)
+
     def handle_focus_lost(self):
         """Pause when the window is left, so nothing happens while nobody is watching."""
         # The releases of any keys still held may never arrive.
@@ -244,6 +262,12 @@ class AsteroidsGame:
             return
         if event.key in PAUSE_KEYS:
             self.toggle_pause()
+            return
+        if event.key == MUTE_KEY:
+            self.toggle_mute()
+            return
+        if event.key == QUIT_RUN_KEY and self.state is State.PAUSED:
+            self.quit_to_title()
             return
         if event.key in ENTER_KEYS:
             if self.state is State.GAME_OVER:
@@ -355,7 +379,16 @@ class AsteroidsGame:
 
     def check_shield_hit(self):
         """An asteroid hitting the shield breaks, at the cost of some charge."""
-        rock = self.first_collision(self.rock_group, self.my_ship)
+        # The shield reaches further than the ship inside it.
+        center = self.my_ship.pos_center
+        rock = next(
+            (
+                rock
+                for rock in self.rock_group
+                if wrapped_dist(rock.pos_center, center) <= rock.radius + SHIELD_RADIUS
+            ),
+            None,
+        )
         if rock is None:
             return
         self.explode(rock)
@@ -441,7 +474,7 @@ class AsteroidsGame:
             self.draw_splash()
             self.draw_scores(468)
         elif self.state is State.PAUSED:
-            self.draw_message("PAUSED", "Press P to resume")
+            self.draw_message("PAUSED", "Press P to resume", "Press Q to quit (score not saved)")
         elif self.state is State.GAME_OVER:
             self.draw_game_over()
 
@@ -492,6 +525,9 @@ class AsteroidsGame:
             self.draw_centered(self.font, f"Level {self.level.number}", 60, WHITE)
             if self.shield_unlocked:
                 self.draw_shield_meter()
+        if self.muted:
+            text = self.small_font.render("Sound off (M)", True, WHITE)
+            self.screen.blit(text, (50, HEIGHT - 30))
 
     def draw_banner(self):
         number = self.level.number
@@ -526,7 +562,7 @@ class AsteroidsGame:
         panel.blit(glow, glow.get_rect(center=center))
         panel.blit(title, title.get_rect(center=center))
 
-        hint = "Left / Right: ship    Space: fire    P: pause"
+        hint = "Left/Right: ship   Space: fire   P: pause   M: mute"
         text = self.small_font.render(hint, True, (150, 175, 210))
         panel.blit(text, text.get_rect(center=(area.centerx, area.height - 22)))
         return panel
