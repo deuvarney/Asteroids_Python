@@ -110,9 +110,10 @@ class Sprite:
                 image_part = rot_center(image_part, self.angle)
             return Sprite_Image_Pos(image_part, self.pos)
         else:
+            image = self.original_image
             if self.angle:
-                self.image = rot_center(self.original_image, self.angle)
-            return Sprite_Image_Pos(self.image, self.pos)
+                image = rot_center(image, self.angle)
+            return Sprite_Image_Pos(image, self.pos)
 
     def update(self) -> bool:
         """

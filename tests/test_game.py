@@ -1,9 +1,12 @@
+import pytest
 from conftest import step
 
 from asteroids.constants import (
     ASTEROID_SPAWN_MIN_COUNT,
+    FPS,
     HEIGHT,
     INITIAL_LIVES,
+    MAX_STEPS_PER_FRAME,
     ROCK_SPAWN_INTERVAL_FRAMES,
     WIDTH,
 )
@@ -85,3 +88,31 @@ def test_rocks_spawn_on_an_interval_while_playing(game, monkeypatch):
     assert not spawns
     step(game)
     assert len(spawns) == 1
+
+
+@pytest.mark.parametrize("fps", [20, 30, 60, 144])
+def test_game_speed_does_not_depend_on_frame_rate(game, fps):
+    for _ in range(fps * 2):
+        game.advance(1000 / fps)
+    assert game.time == pytest.approx(2 * FPS, abs=1)
+
+
+def test_uneven_frame_timing_runs_one_step_per_frame(game):
+    for elapsed in (16, 17, 17, 16, 18, 15) * 10:
+        before = game.time
+        game.advance(elapsed)
+        assert game.time == before + 1
+
+
+def test_a_long_stall_is_not_replayed_in_full(game):
+    game.advance(10_000)
+    assert game.time == MAX_STEPS_PER_FRAME
+
+
+def test_drawing_does_not_move_anything(game):
+    start(game)
+    rock = add_rock(game, (100, 100))
+    rock.vel = [1, 1]
+    before = list(rock.pos)
+    game.draw()
+    assert rock.pos == before

@@ -37,10 +37,10 @@ Run `uv run ruff check .` and `uv run ruff format .` before committing. Run the 
 - `src/main.py` must keep `import pygame`, which pygbag uses to decide what to load.
 - The main loop must stay `async` and `await asyncio.sleep(0)` every frame, or the web build freezes.
 - Parts of pygame are missing in the browser, such as `pygame.time.set_timer`.
-- Sprites move while being drawn (`process_sprite_group`), so tests call both `update()` and `draw()`.
+- `update()` advances one fixed step and `draw()` only renders. `advance()` turns elapsed time into steps.
 - `Sprite.pos` is the top-left corner. Use `pos_center` for geometry.
 - Angles are in degrees: 0 points right, positive is counter-clockwise. `Ship.increment_angle_vel` turns clockwise and `decrement_angle_vel` turns counter-clockwise.
-- Movement, friction and lifespans are counted per frame at 60 FPS.
+- Movement, friction and lifespans are counted per step, 60 steps a second.
 - The dependency is `pygame-ce`, imported as `pygame`.
 - Develop on Python 3.13 (`.python-version`). The browser runs 3.12, so don't use newer syntax.
 

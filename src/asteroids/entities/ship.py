@@ -50,26 +50,16 @@ class Ship(Sprite):
         super().__init__(updated_pos, vel, angle, 0, image, info, None, 1)
         self.thrust = False
         self.image_active_orig = image_active
-        self.force_redraw = False
 
     def draw(self) -> Sprite_Image_Pos:
         """
-        Draws the ship on the screen.
-
-        If the ship is thrusting, this method draws the ship's active image. Otherwise, it draws the
-        ship's original image. If the ship's angle or angle velocity has changed, or if the ship's
-        thrust state has changed, this method forces a redraw of the ship.
+        Draws the ship at its current angle, with the engine lit while thrusting.
 
         Returns:
             Sprite_Image_Pos: A named tuple containing the ship's image and position.
         """
-        if self.angle_vel != 0 or self.force_redraw:
-            s_image = self.image_active_orig if self.thrust else self.original_image
-            self.image = self.get_rotated_image(s_image)
-
-            if self.force_redraw:
-                self.force_redraw = False
-        return Sprite_Image_Pos(self.image, self.pos)
+        image = self.image_active_orig if self.thrust else self.original_image
+        return Sprite_Image_Pos(self.get_rotated_image(image), self.pos)
 
     def update(self) -> bool:
         """
@@ -98,14 +88,13 @@ class Ship(Sprite):
         Sets the ship's thrust state.
 
         If the ship is thrusting, this method plays a sound effect. If the ship is not thrusting, this
-        method stops the sound effect. This method also forces a redraw of the ship.
+        method stops the sound effect.
 
         Args:
             on (bool): A flag indicating whether the ship should be thrusting.
             sound (pygame.mixer.Sound): The sound effect to play when the ship is thrusting.
         """
         self.thrust = on
-        self.force_redraw = True
         if on:
             sound.play(fade_ms=SHIP_THRUST_FADE_IN_TIME)
         else:

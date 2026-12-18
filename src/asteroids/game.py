@@ -17,9 +17,12 @@ from asteroids.constants import (
     HEIGHT,
     INITIAL_LIVES,
     INITIAL_SCORE,
+    MAX_STEPS_PER_FRAME,
     ROCK_SPAWN_INTERVAL_FRAMES,
     SOUNDTRACK_FADE_IN_TIME,
     SOUNDTRACK_FADE_OUT_TIME,
+    STEP_JITTER_MS,
+    STEP_MS,
     WIDTH,
 )
 from asteroids.entities.ship import Ship
@@ -41,6 +44,7 @@ class AsteroidsGame:
         self.time = 0
         self.started = False
         self.frames_since_spawn = 0
+        self.unsimulated_ms = 0.0
 
         # Display timers
         self.time = 0
@@ -107,12 +111,25 @@ class AsteroidsGame:
                 pygame.mixer.music.play(loops=-1, fade_ms=SOUNDTRACK_FADE_IN_TIME)
                 self.frames_since_spawn = 0
 
-    def update(self):
+    def advance(self, elapsed_ms: float):
+        """Run as many fixed steps as the elapsed time covers."""
+        if abs(elapsed_ms - STEP_MS) <= STEP_JITTER_MS:
+            elapsed_ms = STEP_MS
+        self.unsimulated_ms = min(self.unsimulated_ms + elapsed_ms, STEP_MS * MAX_STEPS_PER_FRAME)
+        # The small allowance covers floating point error.
+        while self.unsimulated_ms >= STEP_MS - 1e-6:
+            self.update()
+            self.unsimulated_ms -= STEP_MS
 
+    def update(self):
+        """Move the game forward by one step."""
         self.time += 1
         # Update display offset for debris based on time and width
         self.wtime = (self.time * DEBRIS_SCROLL_SPEED) % WIDTH
 
+        self.update_sprite_group(self.rock_group)
+        self.update_sprite_group(self.missile_group)
+        self.update_sprite_group(self.explosion_group)
         self.my_ship.update()
 
         if self.group_collide(self.rock_group, self.my_ship):
@@ -145,9 +162,9 @@ class AsteroidsGame:
 
         self.screen.blit(*self.my_ship.draw())
 
-        self.process_sprite_group(self.rock_group)
-        self.process_sprite_group(self.missile_group)
-        self.process_sprite_group(self.explosion_group)
+        self.draw_sprite_group(self.rock_group)
+        self.draw_sprite_group(self.missile_group)
+        self.draw_sprite_group(self.explosion_group)
 
         if not self.started:
             self.screen.blit(
@@ -158,11 +175,14 @@ class AsteroidsGame:
                 ),
             )
 
-    def process_sprite_group(self, the_set: set[Sprite]):
-        for the_object in the_set.copy():
-            self.screen.blit(*the_object.draw())
-            if the_object.update():
-                the_set.discard(the_object)
+    def draw_sprite_group(self, group: set[Sprite]):
+        for sprite in group:
+            self.screen.blit(*sprite.draw())
+
+    def update_sprite_group(self, group: set[Sprite]):
+        for sprite in group.copy():
+            if sprite.update():
+                group.discard(sprite)
 
     def asteroid_spawner(self):
         if len(self.rock_group) <= ASTEROID_SPAWN_MIN_COUNT:
@@ -228,10 +248,8 @@ class AsteroidsGame:
                     pos = pygame.mouse.get_pos()
                     self.handle_mouseclick(pos)
 
-            self.update()
+            self.advance(self.clock.tick(FPS))
             self.draw()
-
-            self.clock.tick(FPS)
             pygame.display.update()
 
             await asyncio.sleep(0)

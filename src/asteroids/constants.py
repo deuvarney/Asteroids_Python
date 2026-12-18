@@ -7,6 +7,12 @@ SIZE = COORDINATE
 
 # Display state constants
 FPS = 60
+# The game advances in fixed steps, so its speed doesn't depend on the frame rate.
+STEP_MS = 1000 / FPS
+# Frame timing within this much of one step counts as exactly one, to avoid stutter.
+STEP_JITTER_MS = 2
+# Limits how far the game catches up after a stall.
+MAX_STEPS_PER_FRAME = 5
 
 # Game state constants
 INITIAL_LIVES = 3

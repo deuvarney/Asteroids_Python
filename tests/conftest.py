@@ -23,8 +23,7 @@ def game():
     pygame.event.clear()
 
 
-def step(game, frames=1):
-    """Advance the game. Sprites currently move while being drawn, so call both."""
-    for _ in range(frames):
+def step(game, steps=1):
+    """Advance the game by a number of fixed steps."""
+    for _ in range(steps):
         game.update()
-        game.draw()

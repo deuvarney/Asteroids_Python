@@ -50,12 +50,12 @@ def splash_pixels(page, path):
 
 
 def wait_until(page, condition, seconds, action=None):
-    for _ in range(seconds * 2):
+    for _ in range(seconds * 4):
         if condition():
             return True
         if action:
             action()
-        page.wait_for_timeout(500)
+        page.wait_for_timeout(250)
     return False
 
 
@@ -81,7 +81,7 @@ def test_web_build_starts_and_keeps_running(site, tmp_path):
         for key in ("ArrowLeft", "ArrowUp", "Space"):
             page.keyboard.press(key, delay=200)
         # Long enough for asteroids to spawn.
-        page.wait_for_timeout(3000)
+        page.wait_for_timeout(2500)
 
         before = page.screenshot()
         page.wait_for_timeout(1000)

@@ -30,7 +30,7 @@ class Player:
 
 class NoWaitClock:
     def tick(self, fps):
-        return 0
+        return 1000 / fps
 
 
 def play(game, script):
