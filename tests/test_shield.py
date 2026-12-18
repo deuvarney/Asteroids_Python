@@ -121,3 +121,13 @@ def test_the_shield_can_be_drawn(playing):
     playing.draw()
     playing.start_level(2)
     playing.draw()
+
+
+def test_the_shield_can_be_heard(playing, monkeypatch):
+    heard = []
+    monkeypatch.setattr(playing, "play", heard.append)
+    hold_down(playing)
+    add_rock(playing, playing.my_ship.pos_center)
+    step(playing)
+    step(playing, SHIELD_MAX_CHARGE)
+    assert heard == ["shield_up", "shield_hit", "shield_empty"]

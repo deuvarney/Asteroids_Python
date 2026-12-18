@@ -19,6 +19,10 @@ GAME_TITLE = "ASTEROIDS"
 START_PROMPT = "CLICK OR PRESS ENTER"
 SPLASH_SIZE = (400, 300)
 
+# How far the lives, score and other readouts sit from the screen edges.
+HUD_MARGIN_X = 20
+HUD_MARGIN_Y = 8
+
 # Ship designs in src/assets/images/ships. The first is the default.
 SHIP_NAMES = ("arrow", "scout", "interceptor", "vanguard", "crescent", "classic")
 
@@ -65,7 +69,28 @@ MISSILE_SPEED = 6
 MISSILE_LIFESPAN = 50
 
 # Sound constants
-MISSILE_VOLUME = 0.5
+# Every effect in src/assets/sound, by file name, with its volume from 0 to 1.
+SOUND_VOLUMES = {
+    "shot": 0.8,
+    "thrust": 0.7,
+    "explosion_large": 1.0,
+    "explosion_medium": 1.0,
+    "explosion_small": 1.0,
+    "ship_destroyed": 1.0,
+    "shield_up": 0.8,
+    "shield_hit": 0.9,
+    "shield_empty": 0.8,
+    "level_start": 0.7,
+    "level_clear": 0.8,
+    "game_over": 0.9,
+    "high_score": 0.8,
+    "menu_move": 0.7,
+    "confirm": 0.7,
+    "pause": 0.6,
+    "type": 0.6,
+}
+# How many effects can play at once.
+SOUND_CHANNELS = 16
 SOUNDTRACK_FADE_IN_TIME = 500
 SOUNDTRACK_FADE_OUT_TIME = 1500
 

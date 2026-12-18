@@ -11,9 +11,9 @@ from asteroids.constants import (
     LEVEL_BANNER_STEPS,
     MAX_STEPS_PER_FRAME,
     MISSILE_LIFESPAN,
-    MISSILE_VOLUME,
     SHIP_NAMES,
     SHIP_RADIUS,
+    SOUND_VOLUMES,
     WIDTH,
 )
 from asteroids.entities.asteroid import Asteroid
@@ -389,12 +389,13 @@ def test_m_mutes_everything_until_pressed_again(game):
     press(game, pygame.K_m)
     start(game)
     assert pygame.mixer.music.get_volume() == 0
-    assert game.assets.explosion_sound.get_volume() == 0
+    assert all(sound.get_volume() == 0 for sound in game.assets.sounds.values())
     game.draw()
 
     press(game, pygame.K_m)
     assert pygame.mixer.music.get_volume() == 1
-    assert game.assets.missile_sound.get_volume() == pytest.approx(MISSILE_VOLUME, abs=0.01)
+    shot = game.assets.sounds["shot"]
+    assert shot.get_volume() == pytest.approx(SOUND_VOLUMES["shot"], abs=0.01)
 
 
 def test_m_is_an_initial_while_entering_a_high_score(game):
@@ -409,3 +410,44 @@ def test_m_is_an_initial_while_entering_a_high_score(game):
 def test_leaving_the_window_elsewhere_changes_nothing(game):
     game.handle_focus_lost()
     assert game.state is State.TITLE
+
+
+@pytest.fixture
+def heard(game, monkeypatch):
+    """The names of the sounds the game asks for."""
+    names = []
+    monkeypatch.setattr(game, "play", names.append)
+    return names
+
+
+@pytest.mark.parametrize("name", SOUND_VOLUMES)
+def test_every_sound_loads(game, name):
+    assert game.assets.sounds[name].get_length() > 0
+
+
+def test_levels_announce_how_they_began(game, heard):
+    start(game)
+    step(game, LEVEL_BANNER_STEPS)
+    game.rock_group.clear()
+    step(game)
+    assert heard == ["level_start", "level_clear"]
+
+
+def test_the_end_of_a_game_sounds_different_with_a_high_score(game, heard):
+    start(game)
+    game.end_game()
+    assert heard[-1] == "game_over"
+    start(game)
+    game.score = 500
+    game.end_game()
+    assert heard[-1] == "high_score"
+
+
+def test_menus_and_pausing_make_a_sound(game, heard):
+    press(game, pygame.K_RIGHT)
+    press(game, pygame.K_p)
+    assert heard == ["menu_move"], "P does nothing on the title screen"
+    start(game)
+    press(game, pygame.K_p)
+    press(game, pygame.K_q)
+    assert heard[1:] == ["level_start", "pause", "confirm"]
