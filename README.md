@@ -46,7 +46,7 @@ Before the first web test, install the browser with `uv run --group web playwrig
 To build the browser version:
 
 ```sh
-uv run python -m pygbag --title Asteroids --build src/main.py
+uv run python -m pygbag --title Asteroids --template web/index.tmpl --icon web/favicon.png --build src/main.py
 ```
 
 The output is in `src/build/web`. To publish it to GitHub Pages, run the `pygbag_build` workflow from the Actions tab.

@@ -30,12 +30,9 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
 
 @pytest.fixture(scope="module")
 def site():
-    subprocess.run(
-        [sys.executable, "-m", "pygbag", "--title", "Asteroids", "--build", "src/main.py"],
-        cwd=ROOT,
-        check=True,
-        capture_output=True,
-    )
+    command = [sys.executable, "-m", "pygbag", "--title", "Asteroids"]
+    command += ["--template", "web/index.tmpl", "--icon", "web/favicon.png"]
+    subprocess.run(command + ["--build", "src/main.py"], cwd=ROOT, check=True, capture_output=True)
     handler = functools.partial(QuietHandler, directory=str(ROOT / "src" / "build" / "web"))
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -69,6 +66,9 @@ def test_web_build_starts_and_keeps_running(site, tmp_path):
         saved = json.dumps([{"score": 88888, "date": "2000-01-01", "initials": "WWW"}])
         page.add_init_script(f"localStorage.setItem({STORAGE_KEY!r}, {saved!r})")
         page.goto(site)
+        title = page.locator("#game-title")
+        assert page.title() == "Asteroids"
+        assert title.count() == 1, "the custom page template wasn't used"
 
         def splash_showing():
             return near_white_pixels(page, shot, range(220, 580), range(245, 350)) > 500
@@ -86,6 +86,7 @@ def test_web_build_starts_and_keeps_running(site, tmp_path):
         assert wait_until(page, lambda: not splash_showing(), 15, click_splash), (
             "clicking the splash screen did not start the game"
         )
+        assert title.is_hidden(), "the loading title should be gone once the game runs"
 
         for key in ("ArrowLeft", "ArrowUp", "Space"):
             page.keyboard.press(key, delay=200)

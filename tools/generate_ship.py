@@ -13,7 +13,9 @@ import pygame
 SIZE = 90
 # Drawn large and scaled down, for smooth edges.
 SCALE = 8
-OUTPUT = Path(__file__).resolve().parent.parent / "src" / "assets" / "images" / "ship.png"
+ROOT = Path(__file__).resolve().parent.parent
+OUTPUT = ROOT / "src" / "assets" / "images" / "ship.png"
+FAVICON = ROOT / "web" / "favicon.png"
 
 OUTLINE = (12, 16, 28)
 HULL_DARK = (58, 68, 92)
@@ -99,6 +101,9 @@ def main():
     sheet.blit(frame(thrusting=False), (0, 0))
     sheet.blit(frame(thrusting=True), (SIZE, 0))
     pygame.image.save(sheet, OUTPUT)
+    # The browser tab icon: the idle ship, pointing up.
+    icon = pygame.transform.rotate(frame(thrusting=False), 90)
+    pygame.image.save(pygame.transform.smoothscale(icon, (64, 64)), FAVICON)
 
 
 if __name__ == "__main__":

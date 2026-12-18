@@ -9,7 +9,7 @@ Run commands from the repository root.
 ```sh
 uv sync                                      # create .venv from uv.lock
 uv run python src/main.py                        # desktop game
-uv run python -m pygbag --title Asteroids --build src/main.py      # web build, output in src/build/web
+uv run python -m pygbag --title Asteroids --template web/index.tmpl --icon web/favicon.png --build src/main.py      # web build, output in src/build/web
 uv run pytest                                # unit and end-to-end tests, headless
 uv run --group web pytest -m web             # web smoke test, needs network
 ```
@@ -31,6 +31,7 @@ Run `uv run ruff check .` and `uv run ruff format .` before committing. Run the 
 | `src/asteroids/utils.py` | Vector, distance and rotation helpers |
 | `src/assets/` | Images and sounds |
 | `tools/` | Scripts that generate art |
+| `web/` | Page template and favicon for the web build. The template is pygbag 0.9.3's default, restyled: compare again when upgrading pygbag |
 | `tests/` | Unit and end-to-end tests; `tests/web/` is the browser test |
 
 ## Things to know
