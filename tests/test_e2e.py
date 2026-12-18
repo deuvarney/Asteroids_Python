@@ -127,6 +127,14 @@ def test_choose_a_ship_then_play(running):
     play(running, script)
 
 
+def test_start_with_the_keyboard(running):
+    async def script(player):
+        await player.press(pygame.K_RETURN)
+        assert running.state is State.PLAYING
+
+    play(running, script)
+
+
 def test_pause_and_resume(running):
     async def script(player):
         await player.click()

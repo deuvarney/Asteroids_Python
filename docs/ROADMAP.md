@@ -61,7 +61,7 @@ Each step leaves the game playable. Shot tuning (#32, #30), levels (#10, #23, #3
 3. **New threats:** #26 attack ships, #38 armored rocks
 4. **Rewards:** #35 extra lives
 5. **Look and feel:** #6, #14, #15
-6. **Later:** #9 gamepad, #24 touch controls, #25 sound settings
+6. **Later:** #39 tutorial, #9 gamepad, #24 touch controls, #25 sound settings
 7. **Experiment:** #7 moving beyond pygame
 
 #31 (how hit detection is calculated) is worth doing before the number of asteroids and shots grows further.

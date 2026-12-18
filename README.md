@@ -18,7 +18,7 @@ Planned work is tracked in the [issues](https://github.com/deuvarney/Asteroids_P
 | Action | Input |
 |---|---|
 | Choose a ship (title screen) | Left / Right arrow |
-| Start game | Click the splash screen |
+| Start game | Enter, or click the splash screen |
 | Rotate | Left / Right arrow |
 | Thrust | Up arrow |
 | Fire | Space |

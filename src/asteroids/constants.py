@@ -16,7 +16,7 @@ MAX_STEPS_PER_FRAME = 5
 
 # Title screen. Change these to rename the game.
 GAME_TITLE = "ASTEROIDS"
-START_PROMPT = "CLICK TO START"
+START_PROMPT = "CLICK OR PRESS ENTER"
 SPLASH_SIZE = (400, 300)
 
 # Ship designs in src/assets/images/ships. The first is the default.

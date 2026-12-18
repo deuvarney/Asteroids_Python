@@ -315,3 +315,16 @@ def test_no_clear_bonus_is_announced_when_nothing_was_cleared(game):
     game.start_level(3)
     assert game.cleared_bonus == 0
     game.draw()
+
+
+@pytest.mark.parametrize("enter", [pygame.K_RETURN, pygame.K_KP_ENTER])
+def test_enter_starts_the_game(game, enter):
+    game.handle_keydown(key(pygame.KEYDOWN, enter))
+    assert game.state is State.PLAYING
+
+
+def test_leaving_the_game_over_screen_does_not_start_a_game(game):
+    start(game)
+    game.end_game()
+    game.handle_keydown(key(pygame.KEYDOWN, pygame.K_RETURN))
+    assert game.state is State.TITLE

@@ -47,6 +47,7 @@ from asteroids.scores import INITIALS_LENGTH, Entry, Scoreboard, default_storage
 from asteroids.utils import wrapped_dist
 
 PAUSE_KEYS = (pygame.K_p, pygame.K_ESCAPE)
+ENTER_KEYS = (pygame.K_RETURN, pygame.K_KP_ENTER)
 WHITE = (255, 255, 255)
 HIGHLIGHT = (255, 215, 80)
 CYAN = (0, 224, 255)
@@ -209,7 +210,7 @@ class AsteroidsGame:
 
     def type_initials(self, key: int):
         entry = self.new_entry
-        if key == pygame.K_RETURN:
+        if key in ENTER_KEYS:
             self.confirm_initials()
         elif key == pygame.K_BACKSPACE:
             entry.initials = entry.initials[:-1]
@@ -237,8 +238,11 @@ class AsteroidsGame:
         if event.key in PAUSE_KEYS:
             self.toggle_pause()
             return
-        if event.key == pygame.K_RETURN and self.state is State.GAME_OVER:
-            self.state = State.TITLE
+        if event.key in ENTER_KEYS:
+            if self.state is State.GAME_OVER:
+                self.state = State.TITLE
+            elif self.state is State.TITLE:
+                self.start_game()
 
         if self.state is State.TITLE and event.key in (pygame.K_LEFT, pygame.K_RIGHT):
             self.choose_ship(1 if event.key == pygame.K_RIGHT else -1)
