@@ -68,7 +68,8 @@ async def custom_site():
         __import__(__name__).__file__ = main
 
         # now make a prompt
-        msg  = "\u25b6  Click or tap to play"
+        # Plain ASCII: a symbol here is shown garbled (the font has none, and pygbag reads this as latin-1).
+        msg  = "Click or tap to play"
         platform.window.infobox.innerText = msg
         platform.window.infobox.className = "ready"
         print("\n"*4, f"    * Waiting for media user engagement. {msg} *" , "\n"*4)
