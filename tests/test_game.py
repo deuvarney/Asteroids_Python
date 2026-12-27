@@ -4,6 +4,8 @@ from conftest import step
 
 from asteroids.constants import (
     ASTEROID_SPAWN_MIN_DISTANCE,
+    EXTRA_LIFE_CUE_STEPS,
+    EXTRA_LIFE_SCORE,
     FPS,
     HEIGHT,
     INITIAL_LIVES,
@@ -461,3 +463,65 @@ def test_menus_and_pausing_make_a_sound(game, heard):
     press(game, pygame.K_p)
     press(game, pygame.K_q)
     assert heard[1:] == ["level_start", "pause", "confirm"]
+
+
+def test_crossing_score_milestone_by_shooting_awards_an_extra_life(game, heard):
+    start(game)
+    step(game, LEVEL_BANNER_STEPS)
+    game.rock_group.clear()
+    game.score = EXTRA_LIFE_SCORE - LARGE.points
+    add_rock(game, (100, 100), LARGE)
+    add_rock(game, (200, 200), LARGE)  # Keep the level from clearing.
+    shoot(game, (100, 100))
+    step(game)
+
+    assert game.lives == INITIAL_LIVES + 1
+    assert game.next_extra_life_score == EXTRA_LIFE_SCORE * 2
+    assert game.extra_life_cue_steps == EXTRA_LIFE_CUE_STEPS
+    assert heard[-1] == "extra_life"
+    game.draw()
+
+
+def test_level_clear_bonus_can_award_an_extra_life(game, heard):
+    start(game)
+    step(game, LEVEL_BANNER_STEPS)
+    game.score = EXTRA_LIFE_SCORE - level(1).bonus
+    game.rock_group.clear()
+    step(game)
+
+    assert game.lives == INITIAL_LIVES + 1
+    assert "extra_life" in heard
+    assert heard[-1] == "level_clear"
+
+
+def test_extra_lives_keep_awarding_at_each_milestone_and_cue_fades_out(game, heard):
+    start(game)
+    step(game, LEVEL_BANNER_STEPS)
+    game.add_score(EXTRA_LIFE_SCORE * 2 + 100)
+    assert game.lives == INITIAL_LIVES + 2
+    assert game.extra_lives_awarded == 2
+    assert game.next_extra_life_score == EXTRA_LIFE_SCORE * 3
+    assert heard.count("extra_life") == 1
+    game.draw()
+
+    # Pausing holds the cue in place.
+    press(game, pygame.K_p)
+    step(game, 10)
+    assert game.extra_life_cue_steps == EXTRA_LIFE_CUE_STEPS
+    game.draw()
+
+    press(game, pygame.K_p)
+    step(game, EXTRA_LIFE_CUE_STEPS - 1)
+    assert game.extra_life_cue_steps == 1
+    game.draw()
+    step(game)
+    assert game.extra_life_cue_steps == 0
+
+    # Ending the run clears the cue, and a new run resets the milestone threshold.
+    game.add_score(EXTRA_LIFE_SCORE)
+    assert game.extra_life_cue_steps == EXTRA_LIFE_CUE_STEPS
+    game.end_game()
+    assert game.extra_life_cue_steps == 0
+    game.start_game()
+    assert game.next_extra_life_score == EXTRA_LIFE_SCORE
+    assert game.lives == INITIAL_LIVES

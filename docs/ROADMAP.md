@@ -44,7 +44,7 @@ An upgrade is kept for the rest of the run. `arrow`, `crescent` and `classic` ar
 
 ## Planned mechanics
 
-**Scoring.** Large 10, medium 20, small 40, plus 100 times the level number for clearing it (built). An extra life every 5,000 points (#35).
+**Scoring.** Large 10, medium 20, small 40, plus 100 times the level number for clearing it, and an extra life every 5,000 points (built).
 
 **Weapons (#12) and power-ups (#11).** Destroying a small asteroid sometimes drops a pickup, which drifts for 8 seconds. Weapon pickups last 10 seconds, then the ship returns to its tier's gun. Rapid fire is one of them: while it lasts, holding Space keeps firing. Homing missiles and nukes follow later (#40).
 
@@ -63,7 +63,7 @@ Each step leaves the game playable. Shot tuning (#32, #30), levels (#10, #23, #3
 1. **New tools:** #37 twin and triple shots, #45 dodge roll, #12 weapons, #11 power-ups, with a limit on firing (#43) and earning shield charge (#44)
 2. **Playtest and tune** (#36) once those are in, as they are expected to offset much of the current difficulty
 3. **New threats:** #26 attack ships, #38 armored rocks
-4. **Rewards:** #35 extra lives
+4. **Rewards:** #35 extra lives (built)
 5. **Look and feel:** #41, #6, #14, #15
 6. **Later:** #39 tutorial, #9 gamepad, #25 sound settings, #47 settings page (touch controls #24 are built; typing initials by touch is not)
 7. **Experiment:** #7 moving beyond pygame

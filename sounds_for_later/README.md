@@ -15,7 +15,6 @@ All are public domain (CC0), from the packs listed in [the sound credits](../src
 | nuke.ogg | [#40](https://github.com/deuvarney/Asteroids_Python/issues/40) | explosionCrunch_004 | Kenney |
 | dodge_roll.ogg | [#45](https://github.com/deuvarney/Asteroids_Python/issues/45) | phaseJump2 | Kenney |
 | powerup_pickup.ogg | [#11](https://github.com/deuvarney/Asteroids_Python/issues/11) | powerUp8 | Kenney |
-| extra_life.ogg | [#35](https://github.com/deuvarney/Asteroids_Python/issues/35) | powerUp1 | Kenney |
 | armor_crack.ogg | [#38](https://github.com/deuvarney/Asteroids_Python/issues/38) | impactMetal_000 | Kenney |
 | enemy_shot.ogg | [#26](https://github.com/deuvarney/Asteroids_Python/issues/26) | laserSmall_002 | Kenney |
 | enemy_engine.ogg | [#26](https://github.com/deuvarney/Asteroids_Python/issues/26) | spaceEngineSmall_000, made to loop | Kenney |

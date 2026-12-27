@@ -14,6 +14,8 @@ from asteroids.constants import (
     ASTEROID_SPAWN_MIN_DISTANCE,
     BLINK_STEPS,
     DEBRIS_SCROLL_SPEED,
+    EXTRA_LIFE_CUE_STEPS,
+    EXTRA_LIFE_SCORE,
     FPS,
     GAME_TITLE,
     HEIGHT,
@@ -136,6 +138,9 @@ class AsteroidsGame:
         """Put the ship, sprites and counters back to how a new game starts."""
         self.score = INITIAL_SCORE
         self.lives = INITIAL_LIVES
+        self.next_extra_life_score = EXTRA_LIFE_SCORE
+        self.extra_life_cue_steps = 0
+        self.extra_lives_awarded = 0
         self.level = level(1)
         self.sync_shield_button()
         self.banner_steps = 0
@@ -239,6 +244,7 @@ class AsteroidsGame:
     def end_game(self):
         self.state = State.GAME_OVER
         self.shield_up = False
+        self.extra_life_cue_steps = 0
         self.rock_group = set()
         self.missile_group = set()
         self.my_ship.set_thrust(False, self.assets.sounds["thrust"])
@@ -464,6 +470,8 @@ class AsteroidsGame:
         self.my_ship.update()
 
         self.update_shield()
+        if self.extra_life_cue_steps:
+            self.extra_life_cue_steps -= 1
 
         if self.invulnerable_steps:
             self.invulnerable_steps -= 1
@@ -533,6 +541,21 @@ class AsteroidsGame:
         self.invulnerable_steps = INVULNERABLE_STEPS
         return False
 
+    def add_score(self, points: int):
+        """Add points and award an extra life for each score milestone crossed."""
+        if points <= 0:
+            return
+        self.score += points
+        awarded = 0
+        while self.score >= self.next_extra_life_score:
+            self.lives += 1
+            self.next_extra_life_score += EXTRA_LIFE_SCORE
+            awarded += 1
+        if awarded:
+            self.extra_lives_awarded = awarded
+            self.extra_life_cue_steps = EXTRA_LIFE_CUE_STEPS
+            self.play("extra_life")
+
     def check_missile_hits(self):
         for rock in list(self.rock_group):
             missile = self.first_collision(self.missile_group, rock)
@@ -540,7 +563,7 @@ class AsteroidsGame:
                 self.missile_group.discard(missile)
                 self.explode(rock)
                 self.break_asteroid(rock)
-                self.score += rock.size.points
+                self.add_score(rock.size.points)
 
     def update_level(self):
         # Asteroids are spawned from a step count, as pygame's timers don't work in the browser.
@@ -551,7 +574,7 @@ class AsteroidsGame:
                 self.invulnerable_steps = INVULNERABLE_STEPS
         elif not self.rock_group:
             bonus = self.level.bonus
-            self.score += bonus
+            self.add_score(bonus)
             self.start_level(self.level.number + 1, bonus)
 
     def first_collision(self, group: set, other: Sprite):
@@ -665,10 +688,20 @@ class AsteroidsGame:
         right = WIDTH - HUD_MARGIN_X
         for row, (lives, score) in enumerate((("Lives", "Score"), (self.lives, self.score))):
             y = HUD_MARGIN_Y + row * 22
-            text = self.font.render(str(lives), True, WHITE)
+            lives_color = HIGHLIGHT if row == 1 and self.extra_life_cue_steps else WHITE
+            text = self.font.render(str(lives), True, lives_color)
             self.screen.blit(text, (HUD_MARGIN_X, y))
             text = self.font.render(str(score), True, WHITE)
             self.screen.blit(text, text.get_rect(topright=(right, y)))
+        if self.extra_life_cue_steps and self.state in (State.PLAYING, State.PAUSED):
+            label = (
+                "+1 LIFE" if self.extra_lives_awarded == 1 else f"+{self.extra_lives_awarded} LIVES"
+            )
+            cue = self.small_font.render(label, True, HIGHLIGHT)
+            fade_steps = FPS // 2
+            if self.extra_life_cue_steps < fade_steps:
+                cue.set_alpha(round(255 * self.extra_life_cue_steps / fade_steps))
+            self.screen.blit(cue, (HUD_MARGIN_X, HUD_MARGIN_Y + 46))
 
         if self.state is not State.TITLE:
             text = self.font.render(f"Level {self.level.number}", True, WHITE)

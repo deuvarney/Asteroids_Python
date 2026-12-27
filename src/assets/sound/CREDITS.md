@@ -16,6 +16,7 @@ They were trimmed, mixed to mono (except the music) and matched in loudness.
 | level_clear.ogg | threeTone2 | Kenney, [Digital sound effects](https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc) |
 | game_over.ogg | lowThreeTone | Kenney, [Digital sound effects](https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc) |
 | high_score.ogg | zapThreeToneUp | Kenney, [Digital sound effects](https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc) |
+| extra_life.ogg | powerUp1 | Kenney, [Digital sound effects](https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc) |
 | menu_move.ogg | select_004 | Kenney, [Interface sounds](https://opengameart.org/content/interface-sounds) |
 | confirm.ogg | confirmation_001 | Kenney, [Interface sounds](https://opengameart.org/content/interface-sounds) |
 | pause.ogg | confirmation_004 | Kenney, [Interface sounds](https://opengameart.org/content/interface-sounds) |

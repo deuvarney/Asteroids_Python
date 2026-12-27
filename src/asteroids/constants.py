@@ -30,6 +30,8 @@ SHIP_NAMES = ("arrow", "scout", "interceptor", "vanguard", "crescent", "classic"
 # Game state constants
 INITIAL_LIVES = 3
 INITIAL_SCORE = 0
+EXTRA_LIFE_SCORE = 5_000
+EXTRA_LIFE_CUE_STEPS = 2 * FPS
 
 # Asteroid constants. Sizes and level rules are in levels.py.
 ASTEROID_MIN_SPEED = 0.4
@@ -97,6 +99,7 @@ SOUND_VOLUMES = {
     "level_clear": 0.8,
     "game_over": 0.9,
     "high_score": 0.8,
+    "extra_life": 0.8,
     "menu_move": 0.7,
     "confirm": 0.7,
     "pause": 0.6,
