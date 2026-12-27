@@ -205,6 +205,8 @@ function show_infobox() {
     <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
     <link rel="icon" type="image/png" href="favicon.png" sizes="64x64">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="apple-mobile-web-app-title" content="Asteroids">
 
     <style>
         @font-face {
@@ -403,6 +405,32 @@ function show_infobox() {
         window.addEventListener("keydown", (event) => {
             if (event.key === "Tab") event.stopImmediatePropagation();
         }, true);
+    </script>
+
+    <script>
+        // Work offline once loaded. The worker is sw.js, next to this page.
+        if ("serviceWorker" in navigator) {
+            window.addEventListener("load", () => {
+                navigator.serviceWorker.register("sw.js").catch((error) => {
+                    console.warn("No offline support:", error);
+                });
+            });
+            // The runtime from the CDN is fetched before the worker is in charge, so once the game
+            // has loaded, tell the worker which files that was.
+            navigator.serviceWorker.ready.then(async (registration) => {
+                // The script is in the head, so on a repeat visit the page body may not exist yet.
+                const loading = () => {
+                    const title = document.getElementById("game-title");
+                    return !title || !title.hidden;
+                };
+                while (loading()) await new Promise((resolve) => setTimeout(resolve, 1000));
+                const urls = performance
+                    .getEntriesByType("resource")
+                    .map((entry) => entry.name)
+                    .filter((name) => new URL(name).hostname === "pygame-web.github.io");
+                registration.active.postMessage({ type: "keep-runtime", urls });
+            });
+        }
     </script>
 
     <script>
