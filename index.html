@@ -349,6 +349,12 @@ function show_infobox() {
             #rotate-hint { display: block; }
         }
 
+        /* Show where keyboard focus is. The canvas has no border or padding, so draw inside it. */
+        #canvas:focus-visible {
+            outline: 2px solid #00e0ff;
+            outline-offset: -2px;
+        }
+
         /* Read by screen readers, not shown. */
         .sr-only {
             position: absolute;
@@ -392,6 +398,14 @@ function show_infobox() {
     </style>
 
     <script>
+        // pygbag's keyboard handler cancels Tab, which would trap keyboard users inside the game.
+        // The game doesn't use Tab, so let it through. This runs first, in the capture phase.
+        window.addEventListener("keydown", (event) => {
+            if (event.key === "Tab") event.stopImmediatePropagation();
+        }, true);
+    </script>
+
+    <script>
 /*
         if (navigator.serviceWorker)
             navigator.serviceWorker.register("https://pygame-web.github.io/cdn/0.9.3/pygbag0.9.3.js")
@@ -406,6 +420,8 @@ function show_infobox() {
 
 <body>
 
+    <main>
+    <h1 class="sr-only">Asteroids</h1>
     <div id="transfer" align=center>
 <!--        <div class="spinner" id='spinner'></div> -->
         <div class="emscripten" id="status">Downloading...</div>
@@ -423,7 +439,7 @@ function show_infobox() {
 width="1px"
 height="1px"
     role="application" aria-label="Asteroids game" aria-describedby="controls"
-    oncontextmenu="event.preventDefault()" tabindex=1>
+    oncontextmenu="event.preventDefault()" tabindex=0>
     </canvas>
     <p id="controls" class="sr-only">
         Controls: left and right arrows turn the ship, up arrow thrusts, space fires,
@@ -434,11 +450,13 @@ height="1px"
     <canvas class="emscripten" id="canvas3d"
 width="1280px"
 height="720px"
-    oncontextmenu="event.preventDefault()" tabindex=1 hidden>
+    oncontextmenu="event.preventDefault()" tabindex=0 hidden>
     </canvas>
 
-    <h1 id="game-title">Asteroids</h1>
-    <div id="infobox">Loading...</div>
+    <!-- The large title shown while loading is decoration; the heading above stays. -->
+    <div id="game-title" aria-hidden="true">Asteroids</div>
+    <div id="infobox" role="status">Loading...</div>
+    </main>
 
     <div id=html></div>
 
@@ -494,7 +512,7 @@ frameborder="1"
     </div>
 
     <div id="pyconsole">
-        <div id="terminal" tabIndex=1 align="left"></div>
+        <div id="terminal" tabIndex=0 align="left"></div>
     </div>
 
     <script type="application/javascript">
