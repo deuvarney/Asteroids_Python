@@ -88,10 +88,39 @@ async function cacheFirst(request) {
   return response;
 }
 
+// A media element asks for a byte range, and so does pygbag's check that the browser lets the page
+// play sound. Without an answer to it, pygbag waits for a "user action" that never fixes anything.
+// Ranges are answered from a stored copy; with none stored the request goes to the network.
+async function fromCache(request) {
+  const copy = await (await caches.open(RUNTIME_CACHE)).match(request.url);
+  if (!copy) return fetch(request);
+  const wanted = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get("range"));
+  if (!wanted || (wanted[1] === "" && wanted[2] === "")) return copy;
+  const bytes = await copy.arrayBuffer();
+  const size = bytes.byteLength;
+  const start = wanted[1] === "" ? Math.max(0, size - Number(wanted[2])) : Number(wanted[1]);
+  const end = wanted[1] === "" || wanted[2] === "" ? size - 1 : Math.min(Number(wanted[2]), size - 1);
+  if (start >= size || start > end) {
+    return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${size}` } });
+  }
+  return new Response(bytes.slice(start, end + 1), {
+    status: 206,
+    headers: {
+      "Content-Type": copy.headers.get("Content-Type") || "application/octet-stream",
+      "Content-Range": `bytes ${start}-${end}/${size}`,
+      "Content-Length": String(end - start + 1),
+    },
+  });
+}
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
-  if (request.method !== "GET" || request.headers.has("range")) return;
+  if (request.method !== "GET") return;
   const url = new URL(request.url);
+  if (request.headers.has("range")) {
+    if (url.hostname === RUNTIME_HOST) event.respondWith(fromCache(request));
+    return;
+  }
   if (url.origin === self.location.origin) {
     event.respondWith(networkFirst(request));
   } else if (url.hostname === RUNTIME_HOST) {
