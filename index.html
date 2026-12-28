@@ -70,11 +70,16 @@ async def custom_site():
         # now make a prompt
         # Plain ASCII: a symbol here is shown garbled (the font has none, and pygbag reads this as latin-1).
         msg  = "Click or tap to play"
+        pad_msg = "Click, tap or press a button to play"
         platform.window.infobox.innerText = msg
         platform.window.infobox.className = "ready"
         print("\n"*4, f"    * Waiting for media user engagement. {msg} *" , "\n"*4)
 
         while not platform.window.MM.UME:
+            # A controller press starts it too (see padStart in the page script), once there is one.
+            if platform.window.padSeen and msg != pad_msg:
+                msg = pad_msg
+                platform.window.infobox.innerText = msg
             await asyncio.sleep(.1)
 
     # start async top level machinery if not started and add a console in any case if requested.
@@ -428,6 +433,45 @@ function show_infobox() {
         window.addEventListener("keydown", (event) => {
             if (event.key === "Tab") event.stopImmediatePropagation();
         }, true);
+    </script>
+
+    <script>
+        // A controller can start the game from the loading screen. The loader waits for "user media
+        // engagement", which a browser grants after a click, tap or key press and, as far as is known,
+        // not for a controller (a controller is not listed until a button is pressed, either). So a
+        // press asks the browser properly by playing the silent sound the loader plays; if the
+        // browser refuses, the game starts anyway: the sound stays locked until the next click, tap or
+        // key press, which is better than a pad player who cannot get past this screen.
+        window.padSeen = false;
+        window.padStart = "waiting";  // Then "granted" or "forced", which tests and bug reports read.
+        (() => {
+            let held = false;
+            const timer = setInterval(() => {
+                // The loader's MM.UME starts out true and is set properly a moment later, so only the
+                // game having loaded (the loading title is hidden) says there is nothing left to do.
+                const title = document.getElementById("game-title");
+                if (!navigator.getGamepads || (title && title.hidden)) {
+                    return clearInterval(timer);
+                }
+                const pads = Array.from(navigator.getGamepads()).filter(Boolean);
+                window.padSeen = pads.length > 0;
+                const pressed = pads.some((pad) => pad.buttons.some((button) => button.pressed));
+                const started = pressed && !held;
+                held = pressed;
+                if (!started || !window.MM || window.MM.UME) return;
+                const finish = (how) => {
+                    window.padStart = how;
+                    window.MM.UME = true;
+                };
+                try {
+                    const play = new Audio(window.config.cdn + "empty.ogg").play();
+                    if (play) play.then(() => finish("granted")).catch(() => finish("forced"));
+                    else finish("granted");
+                } catch (error) {
+                    finish("forced");
+                }
+            }, 100);
+        })();
     </script>
 
     <script>
