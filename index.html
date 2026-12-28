@@ -273,6 +273,28 @@ function show_infobox() {
         @media (prefers-reduced-motion: reduce) {
             #infobox.ready { animation: none; }
         }
+
+        /* The art is a night sky, so there is no light theme: the page is dark whatever the
+           system says, and says so, so scrollbars and the like are dark too. What does follow
+           the system: reduced motion (above, and in the game), more contrast, forced colors. */
+        :root { color-scheme: dark; }
+        @media (prefers-contrast: more) {
+            #status { color: #ffffff; }
+            #infobox { background: #000000; border: 2px solid #00e0ff; box-shadow: none; }
+            #game-title { text-shadow: none; }
+            #canvas:focus-visible { outline-width: 4px; }
+        }
+        @media (forced-colors: active) {
+            /* Text, borders and the focus ring take the user's own colors. */
+            #infobox { background: Canvas; color: CanvasText; border: 2px solid CanvasText; box-shadow: none; }
+            #game-title { text-shadow: none; color: CanvasText; }
+            #status { color: CanvasText; }
+            progress { background: ButtonFace; border: 1px solid ButtonText; }
+            progress::-webkit-progress-bar { background: ButtonFace; }
+            progress::-webkit-progress-value { background: Highlight; }
+            progress::-moz-progress-bar { background: Highlight; }
+            #canvas:focus-visible { outline: 3px solid Highlight; }
+        }
         progress {
             appearance: none;
             border: 0;
