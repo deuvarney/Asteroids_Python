@@ -28,6 +28,7 @@ from asteroids.constants import (
     LEVEL_BANNER_STEPS,
     MAX_STEPS_PER_FRAME,
     SHIELD_FROM_LEVEL,
+    SHIELD_GAIN_CUE_STEPS,
     SHIELD_HIT_COST,
     SHIELD_HIT_GRACE,
     SHIELD_MAX_CHARGE,
@@ -229,6 +230,7 @@ class AsteroidsGame:
         self.shield_charge = SHIELD_MAX_CHARGE
         self.shield_up = False
         self.shield_spent = False
+        self.shield_gain_cue = 0
         self.my_ship = self.make_ship()
         self.rock_group: set[Asteroid] = set()
         self.missile_group: set[Sprite] = set()
@@ -324,6 +326,7 @@ class AsteroidsGame:
     def end_game(self):
         self.state = State.GAME_OVER
         self.shield_up = False
+        self.shield_gain_cue = 0
         self.rock_group = set()
         self.missile_group = set()
         self.my_ship.set_thrust(False, self.assets.sounds["thrust"])
@@ -909,6 +912,8 @@ class AsteroidsGame:
             self.shield_charge -= 1
         else:
             self.shield_charge = min(SHIELD_MAX_CHARGE, self.shield_charge + SHIELD_RECHARGE)
+        if self.shield_gain_cue:
+            self.shield_gain_cue -= 1
         if self.shield_up and not was_up:
             self.play("shield_up")
         elif self.shield_spent and not was_spent:
@@ -956,6 +961,14 @@ class AsteroidsGame:
                 self.explode(rock)
                 self.break_asteroid(rock)
                 self.award(rock.size.points)
+                self.gain_shield_charge(rock.size.shield_charge)
+
+    def gain_shield_charge(self, amount: float):
+        """Refill the shield, up to its full charge, and light the meter briefly."""
+        before = self.shield_charge
+        self.shield_charge = min(SHIELD_MAX_CHARGE, self.shield_charge + amount)
+        if self.shield_charge > before:
+            self.shield_gain_cue = SHIELD_GAIN_CUE_STEPS
 
     def award(self, points: int):
         """Add to the score, and give a life for each multiple of EXTRA_LIFE_EVERY passed."""
@@ -1158,7 +1171,10 @@ class AsteroidsGame:
         filled = meter.copy()
         filled.width = round(meter.width * self.shield_charge / SHIELD_MAX_CHARGE)
         ready = self.shield_up or self.shield_charge >= SHIELD_MIN_CHARGE
-        pygame.draw.rect(self.screen, CYAN if ready else (110, 120, 140), filled)
+        color = CYAN if ready else (110, 120, 140)
+        if self.shield_gain_cue:
+            color = HIGHLIGHT
+        pygame.draw.rect(self.screen, color, filled)
         pygame.draw.rect(self.screen, WHITE, meter.inflate(4, 4), width=1)
 
     def draw_hud(self):

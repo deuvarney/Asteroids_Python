@@ -7,6 +7,7 @@ To publish a release: change `version` in `pyproject.toml`, add a section here, 
 ## [Unreleased]
 
 ### Added
+- Shooting an asteroid refills a little shield charge, more for smaller asteroids, and briefly lights the shield meter.
 - Game controller support (Xbox, PlayStation, Switch): either stick points the ship, triggers thrust and shield, Start pauses, and menus and high score initials work from the pad. Each control can be given one or two buttons in Settings, Controls, where you can also choose Aim or Classic sticks and the turn speed; the choices are remembered. The on-screen hints follow whichever of the keyboard and the controller was used last. Controllers also work in the browser version, where a pad appears once you press a button on it, including pads that report extra buttons (the Xbox Wireless controller has 18 in Chrome). `?padinfo` shows what the game sees of pads, for working out why one is not found. A controller button also starts the game from the loading screen.
 - The game in Spanish, French, German and Portuguese, chosen from the browser or system language, or in Settings. The translations are unreviewed.
 - The page and the game follow the system's reduced motion, more contrast and forced colors settings (there is no light theme).

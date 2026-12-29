@@ -21,11 +21,12 @@ class AsteroidSize:
     radius: int
     speed: float
     points: int
+    shield_charge: int
 
 
-LARGE = AsteroidSize("large", pixels=90, radius=40, speed=1.0, points=10)
-MEDIUM = AsteroidSize("medium", pixels=60, radius=27, speed=1.4, points=20)
-SMALL = AsteroidSize("small", pixels=38, radius=17, speed=1.8, points=40)
+LARGE = AsteroidSize("large", pixels=90, radius=40, speed=1.0, points=10, shield_charge=10)
+MEDIUM = AsteroidSize("medium", pixels=60, radius=27, speed=1.4, points=20, shield_charge=20)
+SMALL = AsteroidSize("small", pixels=38, radius=17, speed=1.8, points=40, shield_charge=40)
 SIZES = (LARGE, MEDIUM, SMALL)
 # What each size breaks into. Small asteroids are destroyed outright.
 BREAKS_INTO = {LARGE: MEDIUM, MEDIUM: SMALL, SMALL: None}

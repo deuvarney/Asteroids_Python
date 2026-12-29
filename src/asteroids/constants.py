@@ -74,6 +74,8 @@ SHIELD_HIT_COST = FPS
 # Gives the pieces of a broken asteroid time to fly apart.
 SHIELD_HIT_GRACE = FPS // 2
 SHIELD_RADIUS = 44
+# How long the shield meter lights up after a shot refills some charge.
+SHIELD_GAIN_CUE_STEPS = FPS // 3
 
 # Touch controls. Buttons are circles, measured in game pixels like everything else.
 TOUCH_BUTTON_RADIUS = 52
